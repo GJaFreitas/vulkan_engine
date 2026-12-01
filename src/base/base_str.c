@@ -1,0 +1,582 @@
+#include "base_str.h"
+#include "base_arena.h"
+#include "base_core.h"
+#include "base_math.h"
+#include "base_thread_ctx.h"
+#include "base_types.h"
+#include "stb_sprintf.h"
+#include "memfun.h"
+#include <stdarg.h>
+
+// Taken from ryan fleury
+read_only global u8 integer_symbols[16] =
+	{
+		'0','1','2','3','4','5','6','7','8','9','A','B','C','D','E','F',
+	};
+
+// Taken from ryan fleury
+read_only global u8 integer_symbol_reverse[128] =
+	{
+		0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
+		0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
+		0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
+		0x00,0x01,0x02,0x03,0x04,0x05,0x06,0x07,0x08,0x09,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
+		0xFF,0x0A,0x0B,0x0C,0x0D,0x0E,0x0F,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
+		0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
+		0xFF,0x0A,0x0B,0x0C,0x0D,0x0E,0x0F,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
+		0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
+	};
+
+//////////////////////////////////////////////////
+// Character Classification & Conversion Functions
+
+bool char_is_space(u8 c)
+{
+	return (c == ' ' || c == '\n' || c == '\t' || c == '\r' || c == '\f' || c == '\v');
+}
+
+bool char_is_upper(u8 c)
+{
+	return ('A' <= c && c <= 'Z');
+}
+
+bool char_is_lower(u8 c)
+{
+	return ('a' <= c && c <= 'z');
+}
+
+bool char_is_alpha(u8 c)
+{
+	return (char_is_upper(c) || char_is_lower(c));
+}
+
+bool char_is_slash(u8 c)
+{
+	return (c == '/' || c == '\\');
+}
+
+bool char_is_digit(u8 c, u32 base)
+{
+	bool result = 0;
+	if(0 < base && base <= 16)
+	{
+		u8 val = integer_symbol_reverse[c];
+		if(val < base)
+		{
+			result = 1;
+		}
+	}
+	return result;
+}
+
+u8 lower_from_char(u8 c)
+{
+	if(char_is_upper(c))
+	{
+		c += ('a' - 'A');
+	}
+	return c;
+}
+
+u8 upper_from_char(u8 c)
+{
+	if(char_is_lower(c))
+	{
+		c += ('A' - 'a');
+	}
+	return c;
+}
+
+u8 correct_slash_from_char(u8 c)
+{
+	if(char_is_slash(c))
+	{
+		c = '/';
+	}
+	return c;
+}
+
+///////////////////////
+// C-String Measurement
+
+u64 cstring8_length(const char *c)
+{
+	u64 length = 0;
+	while (c[length] != 0) length++;
+	return length;
+}
+
+u64 cstring16_length(u16 *c)
+{
+	u64 length = 0;
+	if(c)
+	{
+		u16 *p = c;
+		for (;*p != 0; p += 1);
+		length = (u64)(p - c);
+	}
+	return length;
+}
+
+u64	cstring32_length(u32 *c)
+{
+	u64 length = 0;
+	if(c)
+	{
+		u32 *p = c;
+		for (;*p != 0; p += 1);
+		length = (u64)(p - c);
+	}
+	return length;
+}
+
+
+//////////////////////
+// String construction
+String8		str8(u8 *str, u64 size)
+{
+	String8 result = {.str = str, .size = size};
+	return result;
+}
+
+String16	str16(u16 *str, u64 size)
+{
+	String16 result = {.str = str, .size = size};
+	return result;
+}
+
+String32	str32(u32 *str, u64 size)
+{
+	String32 result = {.str = str, .size = size};
+	return result;
+}
+
+String8		str8_range(u8 *first, u8* opl)
+{
+	String8 result = {.str = first, .size = (u64)(opl - first)};
+	return result;
+}
+
+String16	str16_range(u16 *first, u16* last);
+String32	str32_range(u32 *first, u32* last);
+
+String8		str8_cstring(char *str)
+{
+	String8	result = {.str = (u8 *)str, .size = cstring8_length(str)};
+	return result;
+}
+
+String16	str16_cstring(u16 *str);
+String32	str32_cstring(u32 *str);
+
+/////////////////////
+// String stylization
+String8		str8_to_lower(String8 str)
+{
+	for (u64 i = 0; i < str.size; i++) {
+		str.str[i] = lower_from_char(str.str[i]);
+	}
+	return str;
+}
+
+String8		str8_to_upper(String8 str)
+{
+	for (u64 i = 0; i < str.size; i++) {
+		str.str[i] = upper_from_char(str.str[i]);
+	}
+	return str;
+}
+
+//////////////////
+// String matching
+bool		str8_match(String8 a, String8 b, StringMatchFlags flags)
+{
+	if (a.size != b.size) return false;
+	else if (flags & StringMatchFlags_CaseInsensitive) {
+		return MemCompareI(a.str, b.str, a.size) == 0;
+	} else {
+		return MemIsEqual(a.str, b.str, a.size);
+	}
+}
+
+bool		str8_match_pattern(String8 str, String8 pattern, StringMatchFlags flags)
+{
+	const bool	case_insensitive = flags & StringMatchFlags_CaseInsensitive;
+
+	const u64	max_cursor = str.size >= pattern.size ? str.size - pattern.size : pattern.size - str.size;
+
+	if (case_insensitive) {
+		for (u64 cursor = 0; cursor < max_cursor; cursor++) {
+			if (lower_from_char(str.str[cursor]) == lower_from_char(pattern.str[0])) {
+				if (MemCompareI(&str.str[cursor], pattern.str, pattern.size) == 0) {
+					return true;
+				}
+			}
+		}
+	} else {
+		for (u64 cursor = 0; cursor < max_cursor; cursor++) {
+			if (str.str[cursor] == pattern.str[0]) {
+				if (MemIsEqual(&str.str[cursor], pattern.str, pattern.size)) {
+					return true;
+				}
+			}
+		}
+	}
+	return false;
+}
+
+bool		str8_starts_with(String8 str, String8 pattern, StringMatchFlags flags)
+{
+
+	if (Unlikely(str.size < pattern.size)) {
+		return false;
+	}
+
+	const bool	case_insensitive = flags & StringMatchFlags_CaseInsensitive;
+
+	if (case_insensitive) {
+		return MemCompareI(str.str, pattern.str, pattern.size) == 0;
+	} else {
+		return MemIsEqual(str.str, pattern.str, pattern.size);
+	}
+}
+
+bool		str8_ends_with(String8 str, String8 pattern, StringMatchFlags flags)
+{
+
+	if (Unlikely(str.size < pattern.size)) {
+		return false;
+	}
+
+	const bool	case_insensitive = flags & StringMatchFlags_CaseInsensitive;
+	u64	start_pos = str.size - pattern.size;
+
+	if (case_insensitive) {
+		return MemCompareI(&str.str[start_pos], pattern.str, pattern.size) == 0;
+	} else {
+		return MemIsEqual(&str.str[start_pos], pattern.str, pattern.size);
+	}
+}
+
+u64		str8_find_needle(String8 str, u64 start_pos, String8 needle, StringMatchFlags flags)
+{
+	Assert(str.size >= needle.size);
+	const bool	case_insensitive = flags & StringMatchFlags_CaseInsensitive;
+	const u64	max_cursor = str.size - needle.size;
+
+	if (case_insensitive) {
+		for (u64 cursor = start_pos; cursor < max_cursor; cursor++) {
+			if (lower_from_char(str.str[cursor]) == lower_from_char(needle.str[0])) {
+				if (MemCompareI(&str.str[cursor], needle.str, needle.size) == 0) {
+					return cursor;
+				}
+			}
+		}
+	} else {
+		for (u64 cursor = start_pos; cursor < max_cursor; cursor++) {
+			if (str.str[cursor] == needle.str[0]) {
+				if (MemIsEqual(&str.str[cursor], needle.str, needle.size)) {
+					return cursor;
+				}
+			}
+		}
+	}
+	return str.size;
+}
+
+u64		str8_find_needle_reverse(String8 str, u64 start_pos, String8 needle, StringMatchFlags flags)
+{
+	Assert(str.size >= needle.size);
+	const bool	case_insensitive = flags & StringMatchFlags_CaseInsensitive;
+	const u64	min_cursor = needle.size;
+
+	if (case_insensitive) {
+		for (u64 cursor = start_pos; cursor >= min_cursor; cursor--) {
+			u64	check_idx = cursor - needle.size;
+			if (lower_from_char(str.str[check_idx]) == lower_from_char(needle.str[0])) {
+				if (MemCompareI(&str.str[check_idx], needle.str, needle.size) == 0) {
+					return check_idx;
+				}
+			}
+		}
+	} else {
+		for (u64 cursor = start_pos; cursor >= min_cursor; cursor--) {
+			u64	check_idx = cursor - needle.size;
+			if (str.str[check_idx] == needle.str[0]) {
+				if (MemIsEqual(&str.str[check_idx], needle.str, needle.size)) {
+					return check_idx;
+				}
+			}
+		}
+	}
+	return str.size;
+}
+
+u8		*str8_find_chr(String8 str, u64 start_pos, char ch, StringMatchFlags flags)
+{
+	const bool	case_insensitive = flags & StringMatchFlags_CaseInsensitive;
+
+	if (case_insensitive) {
+		for (u64 cursor = start_pos; cursor < str.size; cursor++) {
+			if (lower_from_char(str.str[cursor]) == lower_from_char(ch))
+				return &str.str[cursor];
+		}
+	} else {
+		for (u64 cursor = start_pos; cursor < str.size; cursor++) {
+			if (str.str[cursor] == ch)
+				return &str.str[cursor];
+		}
+	}
+	return 0;
+}
+
+/////////////////
+// String slicing
+String8		str8_substr(String8 str, Rng1U64 range)
+{
+	String8 result = {.str = str.str + range.min, .size = range.max - range.min};
+	return result;
+}
+
+String8		str8_skip(String8 str, u64 amount)
+{
+	String8 result = {.str = str.str + amount, .size = str.size - amount};
+	return result;
+}
+
+String8		str8_chop(String8 str, u64 amount)
+{
+	String8 result = {.str = str.str, .size = str.size - amount};
+	return result;
+}
+
+////////////////////
+// String formatting
+String8		str8_copy(Arena *arena, String8 str)
+{
+	String8 result;
+	result.size = str.size;
+	result.str = push_array_no_zero(arena, u8, result.size + 1);
+	MemoryCopy(result.str, str.str, str.size);
+	result.str[result.size] = 0;
+	return result;
+}
+
+String8		str8_cat(Arena *arena, String8 str1, String8 str2)
+{
+	u64	total_size = str1.size + str2.size;
+	String8 result;
+	result.size = total_size;
+	result.str = push_array_no_zero(arena, u8, result.size);
+	memcpy(result.str, str1.str, str1.size);
+	memcpy(result.str + str1.size, str2.str, str2.size);
+	return result;
+}
+
+u64		str8fsn(u8 *buffer, u64 total_size, const char *fmt, ...)
+{
+	va_list	args;
+	va_start(args, fmt);
+	u64 written = stbsp_vsnprintf((char *)buffer, total_size, fmt, args);
+	va_end(args);
+	return written;
+}
+
+String8		str8fv(Arena *arena, const char *fmt, va_list args)
+{
+	va_list	args2;
+	va_copy(args2, args);
+	u32	total_bytes = stbsp_vsnprintf(0, 0, fmt, args);
+	String8 result;
+	result.str = push_array_no_zero(arena, u8, total_bytes + 1);
+	result.size = stbsp_vsnprintf((char *)result.str, total_bytes + 1, fmt, args2);
+	va_end(args2);
+	return result;
+}
+
+String8		str8f(Arena *arena, const char *fmt, ...)
+{
+	va_list	args;
+	va_start(args, fmt);
+	String8 result = str8fv(arena, fmt, args);
+	va_end(args);
+	return result;
+}
+
+#define APP_FMT(str) do { const char *s = (str); while (*s) new_fmt[j++] = *s++; } while(0)
+
+ // %Y = Year, %M = Month, %D = Day// %h = Hour, %m = Minute, %s = Second// %l = Millisecond, %u = Microsecond
+String8		str8timefmt(Arena *arena, DateTime dt, const char *fmt)
+{
+	String8	result;
+	int	args[16] = {0};
+	u32	args_count = 0;
+	char	*new_fmt;
+	u64	fmt_len = cstring8_length(fmt);
+	new_fmt = (char *)push_array_no_zero(arena, u8, fmt_len * 4);
+
+	for (u32 i = 0; i < fmt_len + 1; i++) {
+		if (fmt[i] == '%') {
+			new_fmt[i] = fmt[i];
+			i++;
+			switch (new_fmt[i]) {
+				case 'Y': args[args_count++] = dt.year; break;
+				case 'M': args[args_count++] = dt.month; break;
+				case 'D': args[args_count++] = dt.day; break;
+				case 'h': args[args_count++] = dt.hour; break;
+				case 'm': args[args_count++] = dt.min; break;
+				case 's': args[args_count++] = dt.sec; break;
+				case 'l': args[args_count++] = dt.ms; break;
+				case 'u': args[args_count++] = dt.us; break;
+				default: new_fmt[i] = fmt[i]; continue;
+			}
+			new_fmt[i] = 'u';
+		} else {
+			new_fmt[i] = fmt[i];
+		}
+	}
+
+	result = str8f(arena, new_fmt, args[0], args[1], args[2], args[3], args[4], args[5], args[6], args[7], args[8], args[9], args[10], args[11], args[12], args[13], args[14], args[15]);
+	return result;
+}
+
+/////////////////////
+// String conversions
+String8		str8_from_signed(Arena *arena, i64 num);
+i64		str8_to_signed(String8 str);
+String8		str8_from_unsigned(Arena *arena, u64 num);
+u64		str8_to_unsigned(String8 str);
+
+String8		str8_from_float(Arena *arena, f32 num);
+f32		str8_to_float(String8 str);
+
+/////////////////////////////
+// String splitting / joining
+
+String8List	*str8_split(Arena *arena, String8 str, String8 separators)
+{
+	String8List	*result = push_array(arena, String8List, 1);
+	u8	*ptr = str.str;
+	u8	*opl = str.str + str.size;
+	bool	is_split = false;
+
+	for (;ptr < opl;) {
+		u8	*first = ptr;
+		for (; ptr < opl; ptr += 1) {
+			for (u64 i = 0; i < separators.size; i++) {
+				if (*ptr == separators.str[i]) {
+					is_split = true;
+					break;
+				}
+			}
+			if (is_split) {
+				is_split = false;
+				break;
+			};
+		}
+		String8	string = str8_range(first, ptr);
+		str8_list_push(arena, result, string);
+		ptr++;
+	}
+	return result;
+}
+
+String8		str8_list_join(Arena *arena, String8List *list, StringJoin *optional_params)
+{
+	StringJoin join = {0};
+	if(optional_params != 0)
+	{
+		MemoryCopyStruct(&join, optional_params);
+	}
+	u64 sep_count = 0;
+	if(list->node_count > 0)
+	{
+		sep_count = list->node_count - 1;
+	}
+	String8 result;
+	result.size = join.pre.size + join.post.size + sep_count*join.sep.size + list->combined_size;
+	u8 *ptr = result.str = push_array_no_zero(arena, u8, result.size + 1);
+	MemoryCopy(ptr, join.pre.str, join.pre.size);
+	ptr += join.pre.size;
+	for EachNode(node, String8Node, list->first)
+	{
+		MemoryCopy(ptr, node->string.str, node->string.size);
+		ptr += node->string.size;
+		if(node->next != 0)
+		{
+			MemoryCopy(ptr, join.sep.str, join.sep.size);
+			ptr += join.sep.size;
+		}
+	}
+	MemoryCopy(ptr, join.post.str, join.post.size);
+	ptr += join.post.size;
+	*ptr = 0;
+	return result;
+}
+
+//////////////////////
+// String path helpers
+PathStyle	path_style_from_str8(String8 str);
+
+// Keep the path
+String8		str8_chop_to_last_slash(String8 str);
+String8		str8_chop_to_last_dot(String8 str);
+
+// Keep the final piece
+String8		str8_skip_to_last_slash(String8 str);
+String8		str8_skip_to_last_dot(String8 str);
+
+////////////////////////
+// String list functions
+
+String8Node		*str8_node(Arena *arena, String8 str)
+{
+	String8Node	*node = push_array_no_zero(arena, String8Node, 1);
+	node->string = str;
+	node->next = 0;
+	return node;
+}
+
+String8Node		*str8_list_push(Arena *arena, String8List *list, String8 string)
+{
+	String8Node	*node = str8_node(arena, string);
+	return str8_list_push_node(list, node);
+}
+
+String8Node		*str8_list_push_node(String8List *list, String8Node *node)
+{
+	SLLQueuePush(list->first, list->last, node);
+	list->node_count += 1;
+	list->combined_size += node->string.size;
+	return node;
+}
+
+String8Node		*str8_list_push_front_node(String8List *list, String8Node *node)
+{
+	SLLQueuePushFront(list->first, list->last, node);
+	list->node_count += 1;
+	list->combined_size += node->string.size;
+	return node;
+}
+
+String8Node		*str8_list_pop(String8List *list)
+{
+	String8Node	*node = 0;
+	if (list->node_count) {
+		node = list->first;
+		list->node_count--;
+		list->combined_size -= node->string.size;
+		SLLQueuePop(list->first, list->last);
+	}
+	return node;
+}
+
+String8List		*str8_list_from_argv(Arena *arena, int argc, char **argv)
+{
+	String8List	*result = push_array(arena, String8List, 1);
+	for (u64 i = 0; i < (u64)argc; i += 1) {
+		String8	arg_string = str8_cstring(argv[i]);
+		str8_list_push(arena, result, arg_string);
+	}
+	return result;
+}
