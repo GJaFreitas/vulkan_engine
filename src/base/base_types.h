@@ -39,8 +39,10 @@ typedef uint		uint2[2];
 typedef uint		uint3[3];
 typedef uint		uint4[4];
 
-///////////////
-// Vector types
+////////////////////////////////
+//~ rjf: Vector Types
+
+//- rjf: 2-vectors
 
 typedef union Vec2F32 Vec2F32;
 union Vec2F32
@@ -50,9 +52,43 @@ union Vec2F32
 		f32 x;
 		f32 y;
 	};
-	vec2	cglm;
-	f32	v[2];
+	f32 v[2];
 };
+
+typedef union Vec2I64 Vec2I64;
+union Vec2I64
+{
+	struct
+	{
+		i64 x;
+		i64 y;
+	};
+	i64 v[2];
+};
+
+typedef union Vec2I32 Vec2I32;
+union Vec2I32
+{
+	struct
+	{
+		i32 x;
+		i32 y;
+	};
+	i32 v[2];
+};
+
+typedef union Vec2I16 Vec2I16;
+union Vec2I16
+{
+	struct
+	{
+		i16 x;
+		i16 y;
+	};
+	i16 v[2];
+};
+
+//- rjf: 3-vectors
 
 typedef union Vec3F32 Vec3F32;
 union Vec3F32
@@ -63,9 +99,42 @@ union Vec3F32
 		f32 y;
 		f32 z;
 	};
-	vec3	cglm;
-	f32	v[3];
+	struct
+	{
+		Vec2F32 xy;
+		f32 _z0;
+	};
+	struct
+	{
+		f32 _x0;
+		Vec2F32 yz;
+	};
+	f32 v[3];
 };
+
+typedef union Vec3I32 Vec3I32;
+union Vec3I32
+{
+	struct
+	{
+		i32 x;
+		i32 y;
+		i32 z;
+	};
+	struct
+	{
+		Vec2I32 xy;
+		i32 _z0;
+	};
+	struct
+	{
+		i32 _x0;
+		Vec2I32 yz;
+	};
+	i32 v[3];
+};
+
+//- rjf: 4-vectors
 
 typedef union Vec4F32 Vec4F32;
 union Vec4F32
@@ -77,14 +146,73 @@ union Vec4F32
 		f32 z;
 		f32 w;
 	};
-	vec4	cglm;
-	f32	v[4];
+	struct
+	{
+		Vec2F32 xy;
+		Vec2F32 zw;
+	};
+	struct
+	{
+		Vec3F32 xyz;
+		f32 _z0;
+	};
+	struct
+	{
+		f32 _x0;
+		Vec3F32 yzw;
+	};
+	f32 v[4];
 };
 
-/////////
-// Ranges
+typedef union Vec4I32 Vec4I32;
+union Vec4I32
+{
+	struct
+	{
+		i32 x;
+		i32 y;
+		i32 z;
+		i32 w;
+	};
+	struct
+	{
+		Vec2I32 xy;
+		Vec2I32 zw;
+	};
+	struct
+	{
+		Vec3I32 xyz;
+		i32 _z0;
+	};
+	struct
+	{
+		i32 _x0;
+		Vec3I32 yzw;
+	};
+	i32 v[4];
+};
 
-typedef union Rng1u8 Rng1u8;
+////////////////////////////////
+//~ rjf: Matrix Types
+
+typedef struct Mat3x3F32 Mat3x3F32;
+struct Mat3x3F32
+{
+	f32 v[3][3];
+};
+
+typedef struct Mat4x4F32 Mat4x4F32;
+struct Mat4x4F32
+{
+	f32 v[4][4];
+};
+
+////////////////////////////////
+//~ rjf: Range Types
+
+//- rjf: 1-range
+
+typedef union Rng1U8 Rng1U8;
 union Rng1U8
 {
 	struct
@@ -117,8 +245,8 @@ union Rng1U32
 	u32 v[2];
 };
 
-typedef union Rng1S32 Rng1S32;
-union Rng1S32
+typedef union Rng1I32 Rng1I32;
+union Rng1I32
 {
 	struct
 	{
@@ -139,8 +267,8 @@ union Rng1U64
 	u64 v[2];
 };
 
-typedef union Rng1S64 Rng1S64;
-union Rng1S64
+typedef union Rng1I64 Rng1I64;
+union Rng1I64
 {
 	struct
 	{
@@ -159,6 +287,54 @@ union Rng1F32
 		f32 max;
 	};
 	f32 v[2];
+};
+
+//- rjf: 2-range (rectangles)
+
+typedef union Rng2I16 Rng2I16;
+union Rng2I16
+{
+	struct
+	{
+		Vec2I16 min;
+		Vec2I16 max;
+	};
+	struct
+	{
+		Vec2I16 p0;
+		Vec2I16 p1;
+	};
+	struct
+	{
+		i16 x0;
+		i16 y0;
+		i16 x1;
+		i16 y1;
+	};
+	Vec2I16 v[2];
+};
+
+typedef union Rng2I32 Rng2I32;
+union Rng2I32
+{
+	struct
+	{
+		Vec2I32 min;
+		Vec2I32 max;
+	};
+	struct
+	{
+		Vec2I32 p0;
+		Vec2I32 p1;
+	};
+	struct
+	{
+		i32 x0;
+		i32 y0;
+		i32 x1;
+		i32 y1;
+	};
+	Vec2I32 v[2];
 };
 
 typedef union Rng2F32 Rng2F32;
@@ -183,6 +359,33 @@ union Rng2F32
 	};
 	Vec2F32 v[2];
 };
+
+typedef union Rng2I64 Rng2I64;
+union Rng2I64
+{
+	struct
+	{
+		Vec2I64 min;
+		Vec2I64 max;
+	};
+	struct
+	{
+		Vec2I64 p0;
+		Vec2I64 p1;
+	};
+	struct
+	{
+		i64 x0;
+		i64 y0;
+		i64 x1;
+		i64 y1;
+	};
+	Vec2I64 v[2];
+};
+
+
+/////////////
+// Time types
 
 typedef	u64	DenseTime;
 
