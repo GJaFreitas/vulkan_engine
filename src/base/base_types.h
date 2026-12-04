@@ -39,10 +39,10 @@ typedef uint		uint2[2];
 typedef uint		uint3[3];
 typedef uint		uint4[4];
 
-////////////////////////////////
-//~ rjf: Vector Types
+///////////////
+// Vector Types
 
-//- rjf: 2-vectors
+// 2-vectors
 
 typedef union Vec2F32 Vec2F32;
 union Vec2F32
@@ -88,7 +88,7 @@ union Vec2I16
 	i16 v[2];
 };
 
-//- rjf: 3-vectors
+// 3-vectors
 
 typedef union Vec3F32 Vec3F32;
 union Vec3F32
@@ -134,7 +134,7 @@ union Vec3I32
 	i32 v[3];
 };
 
-//- rjf: 4-vectors
+// 4-vectors
 
 typedef union Vec4F32 Vec4F32;
 union Vec4F32
@@ -192,25 +192,10 @@ union Vec4I32
 	i32 v[4];
 };
 
-////////////////////////////////
-//~ rjf: Matrix Types
+//////////////
+// Range Types
 
-typedef struct Mat3x3F32 Mat3x3F32;
-struct Mat3x3F32
-{
-	f32 v[3][3];
-};
-
-typedef struct Mat4x4F32 Mat4x4F32;
-struct Mat4x4F32
-{
-	f32 v[4][4];
-};
-
-////////////////////////////////
-//~ rjf: Range Types
-
-//- rjf: 1-range
+// 1-range
 
 typedef union Rng1U8 Rng1U8;
 union Rng1U8
@@ -289,7 +274,7 @@ union Rng1F32
 	f32 v[2];
 };
 
-//- rjf: 2-range (rectangles)
+// 2-range (rectangles)
 
 typedef union Rng2I16 Rng2I16;
 union Rng2I16

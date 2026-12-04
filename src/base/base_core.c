@@ -1,3 +1,4 @@
+#include <stdint.h>
 #define MEM_IMPLEMENTATION
 #include "memfun.h"
 
@@ -52,4 +53,28 @@ bool	memory_is_zero(void *ptr, u64 size)
 	}
 done:
 	return result;
+}
+
+////////
+// Casts
+
+u16	safe_cast_u16(u32 x)
+{
+  AssertAlways(x <= UINT16_MAX);
+  u16 result = (u16)x;
+  return result;
+}
+
+u32	safe_cast_u32(u64 x)
+{
+  AssertAlways(x <= UINT32_MAX);
+  u32 result = (u32)x;
+  return result;
+}
+
+i32	safe_cast_s32(i64 x)
+{
+  AssertAlways(x <= INT32_MAX);
+  i32 result = (i32)x;
+  return result;
 }

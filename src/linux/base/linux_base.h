@@ -17,6 +17,15 @@
 #include <sys/sysinfo.h>
 #include <sys/stat.h>
 
+#include <errno.h>
+#define LNX_RETRY_ON_EINTR(expr) \
+do {                           \
+	ssize_t _lnx_rc;             \
+	do {                         \
+		_lnx_rc = (expr);          \
+	} while(_lnx_rc < 0 && errno == EINTR); \
+} while(0)
+
 typedef struct timespec	timespec;
 typedef struct tm	tm;
 

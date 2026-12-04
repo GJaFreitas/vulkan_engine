@@ -35,6 +35,53 @@ f64	mix_1f64(f64 a, f64 b, f64 t)
 /////////////
 // Vector ops
 
+//- Constructors
+
+Vec2F32 vec_2f32(f32 x, f32 y)               {Vec2F32 v = {x, y}; return v;}
+Vec3F32 vec_3f32(f32 x, f32 y, f32 z)        {Vec3F32 v = {x, y, z}; return v;}
+Vec4F32 vec_4f32(f32 x, f32 y, f32 z, f32 w) {Vec4F32 v = {x, y, z, w}; return v;}
+
+Vec2F32 mix_2f32(Vec2F32 a, Vec2F32 b, f32 t) {Vec2F32 c; glm_vec2_lerp(a.v, b.v, t, c.v); return c;}
+Vec3F32 mix_3f32(Vec3F32 a, Vec3F32 b, f32 t) {Vec3F32 c; glm_vec3_lerp(a.v, b.v, t, c.v); return c;}
+Vec4F32 mix_4f32(Vec4F32 a, Vec4F32 b, f32 t) {Vec4F32 c; glm_vec4_lerp(a.v, b.v, t, c.v); return c;}
+
+//- Float 2-vector operations (cglm)
+
+Vec2F32 add_2f32(Vec2F32 a, Vec2F32 b)        {Vec2F32 c; glm_vec2_add(a.v, b.v, c.v); return c;}
+Vec2F32 sub_2f32(Vec2F32 a, Vec2F32 b)        {Vec2F32 c; glm_vec2_sub(a.v, b.v, c.v); return c;}
+Vec2F32 mul_2f32(Vec2F32 a, Vec2F32 b)        {Vec2F32 c; glm_vec2_mul(a.v, b.v, c.v); return c;}
+Vec2F32 div_2f32(Vec2F32 a, Vec2F32 b)        {Vec2F32 c; glm_vec2_div(a.v, b.v, c.v); return c;}
+Vec2F32 scale_2f32(Vec2F32 v, f32 s)          {Vec2F32 c; glm_vec2_scale(v.v, s, c.v); return c;}
+f32     dot_2f32(Vec2F32 a, Vec2F32 b)        {return glm_vec2_dot(a.v, b.v);}
+f32     length_squared_2f32(Vec2F32 v)        {return glm_vec2_norm2(v.v);}
+f32     length_2f32(Vec2F32 v)                {return glm_vec2_norm(v.v);}
+Vec2F32 normalize_2f32(Vec2F32 v)             {Vec2F32 c; glm_vec2_normalize_to(v.v, c.v); return c;}
+
+//- Float 3-vector operations (cglm)
+
+Vec3F32 add_3f32(Vec3F32 a, Vec3F32 b)        {Vec3F32 c; glm_vec3_add(a.v, b.v, c.v); return c;}
+Vec3F32 sub_3f32(Vec3F32 a, Vec3F32 b)        {Vec3F32 c; glm_vec3_sub(a.v, b.v, c.v); return c;}
+Vec3F32 mul_3f32(Vec3F32 a, Vec3F32 b)        {Vec3F32 c; glm_vec3_mul(a.v, b.v, c.v); return c;}
+Vec3F32 div_3f32(Vec3F32 a, Vec3F32 b)        {Vec3F32 c; glm_vec3_div(a.v, b.v, c.v); return c;}
+Vec3F32 scale_3f32(Vec3F32 v, f32 s)          {Vec3F32 c; glm_vec3_scale(v.v, s, c.v); return c;}
+f32     dot_3f32(Vec3F32 a, Vec3F32 b)        {return glm_vec3_dot(a.v, b.v);}
+Vec3F32 cross_3f32(Vec3F32 a, Vec3F32 b)      {Vec3F32 c; glm_vec3_cross(a.v, b.v, c.v); return c;}
+f32     length_squared_3f32(Vec3F32 v)        {return glm_vec3_norm2(v.v);}
+f32     length_3f32(Vec3F32 v)                {return glm_vec3_norm(v.v);}
+Vec3F32 normalize_3f32(Vec3F32 v)             {Vec3F32 c; glm_vec3_normalize_to(v.v, c.v); return c;}
+
+//- Float 4-vector operations (cglm)
+
+Vec4F32 add_4f32(Vec4F32 a, Vec4F32 b)        {Vec4F32 c; glm_vec4_add(a.v, b.v, c.v); return c;}
+Vec4F32 sub_4f32(Vec4F32 a, Vec4F32 b)        {Vec4F32 c; glm_vec4_sub(a.v, b.v, c.v); return c;}
+Vec4F32 mul_4f32(Vec4F32 a, Vec4F32 b)        {Vec4F32 c; glm_vec4_mul(a.v, b.v, c.v); return c;}
+Vec4F32 div_4f32(Vec4F32 a, Vec4F32 b)        {Vec4F32 c; glm_vec4_div(a.v, b.v, c.v); return c;}
+Vec4F32 scale_4f32(Vec4F32 v, f32 s)          {Vec4F32 c; glm_vec4_scale(v.v, s, c.v); return c;}
+f32     dot_4f32(Vec4F32 a, Vec4F32 b)        {return glm_vec4_dot(a.v, b.v);}
+f32     length_squared_4f32(Vec4F32 v)        {return glm_vec4_norm2(v.v);}
+f32     length_4f32(Vec4F32 v)                {return glm_vec4_norm(v.v);}
+Vec4F32 normalize_4f32(Vec4F32 v)             {Vec4F32 c; glm_vec4_normalize_to(v.v, c.v); return c;}
+
 Vec2I64 vec_2i64(i64 x, i64 y)                         {Vec2I64 v = {x, y}; return v;}
 Vec2I64 add_2i64(Vec2I64 a, Vec2I64 b)                 {Vec2I64 c = {a.x+b.x, a.y+b.y}; return c;}
 Vec2I64 sub_2i64(Vec2I64 a, Vec2I64 b)                 {Vec2I64 c = {a.x-b.x, a.y-b.y}; return c;}

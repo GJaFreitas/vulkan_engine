@@ -7,6 +7,7 @@
 #include "stb_sprintf.h"
 #include "memfun.h"
 #include <stdarg.h>
+#include <stdint.h>
 
 // Taken from ryan fleury
 read_only global u8 integer_symbols[16] =
@@ -579,4 +580,142 @@ String8List		*str8_list_from_argv(Arena *arena, int argc, char **argv)
 		str8_list_push(arena, result, arg_string);
 	}
 	return result;
+}
+///////////////////////////////////
+// UTF-8 & UTF-16 Decoding/Encoding
+
+read_only global u8 utf8_class[32] =
+	{
+		1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,2,2,2,2,3,3,4,5,
+	};
+
+UnicodeDecode	utf8_decode(u8 *str, u64 max)
+{
+	UnicodeDecode result = {1, UINT32_MAX};
+	u8 byte = str[0];
+	u8 byte_class = utf8_class[byte >> 3];
+	switch(byte_class)
+	{
+		case 1:
+			{
+				result.codepoint = byte;
+			}break;
+		case 2:
+			{
+				if(1 < max)
+				{
+					u8 cont_byte = str[1];
+					if(utf8_class[cont_byte >> 3] == 0)
+					{
+						result.codepoint = (byte & bitmask5) << 6;
+						result.codepoint |=  (cont_byte & bitmask6);
+						result.inc = 2;
+					}
+				}
+			}break;
+		case 3:
+			{
+				if(2 < max)
+				{
+					u8 cont_byte[2] = {str[1], str[2]};
+					if(utf8_class[cont_byte[0] >> 3] == 0 &&
+						utf8_class[cont_byte[1] >> 3] == 0)
+					{
+						result.codepoint = (byte & bitmask4) << 12;
+						result.codepoint |= ((cont_byte[0] & bitmask6) << 6);
+						result.codepoint |=  (cont_byte[1] & bitmask6);
+						result.inc = 3;
+					}
+				}
+			}break;
+		case 4:
+			{
+				if(3 < max)
+				{
+					u8 cont_byte[3] = {str[1], str[2], str[3]};
+					if(utf8_class[cont_byte[0] >> 3] == 0 &&
+						utf8_class[cont_byte[1] >> 3] == 0 &&
+						utf8_class[cont_byte[2] >> 3] == 0)
+					{
+						result.codepoint = (byte & bitmask3) << 18;
+						result.codepoint |= ((cont_byte[0] & bitmask6) << 12);
+						result.codepoint |= ((cont_byte[1] & bitmask6) <<  6);
+						result.codepoint |=  (cont_byte[2] & bitmask6);
+						result.inc = 4;
+					}
+				}
+			}
+	}
+	return result;
+}
+
+UnicodeDecode	utf16_decode(u16 *str, u64 max)
+{
+	UnicodeDecode result = {1, UINT32_MAX};
+	result.codepoint = str[0];
+	result.inc = 1;
+	if(max > 1 && 0xD800 <= str[0] && str[0] < 0xDC00 && 0xDC00 <= str[1] && str[1] < 0xE000)
+	{
+		result.codepoint = ((str[0] - 0xD800) << 10) | ((str[1] - 0xDC00) + 0x10000);
+		result.inc = 2;
+	}
+	return result;
+}
+
+u32	utf8_encode(u8 *str, u32 codepoint)
+{
+	u32 inc = 0;
+	if(codepoint <= 0x7F)
+	{
+		str[0] = (u8)codepoint;
+		inc = 1;
+	}
+	else if(codepoint <= 0x7FF)
+	{
+		str[0] = (bitmask2 << 6) | ((codepoint >> 6) & bitmask5);
+		str[1] = bit8 | (codepoint & bitmask6);
+		inc = 2;
+	}
+	else if(codepoint <= 0xFFFF)
+	{
+		str[0] = (bitmask3 << 5) | ((codepoint >> 12) & bitmask4);
+		str[1] = bit8 | ((codepoint >> 6) & bitmask6);
+		str[2] = bit8 | ( codepoint       & bitmask6);
+		inc = 3;
+	}
+	else if(codepoint <= 0x10FFFF)
+	{
+		str[0] = (bitmask4 << 4) | ((codepoint >> 18) & bitmask3);
+		str[1] = bit8 | ((codepoint >> 12) & bitmask6);
+		str[2] = bit8 | ((codepoint >>  6) & bitmask6);
+		str[3] = bit8 | ( codepoint        & bitmask6);
+		inc = 4;
+	}
+	else
+{
+		str[0] = '?';
+		inc = 1;
+	}
+	return inc;
+}
+
+u32	utf16_encode(u16 *str, u32 codepoint)
+{
+	u32 inc = 1;
+	if(codepoint == UINT32_MAX)
+	{
+		str[0] = (u16)'?';
+	}
+	else if(codepoint < 0x10000)
+	{
+		str[0] = (u16)codepoint;
+	}
+	else
+{
+		u32 v = codepoint - 0x10000;
+		str[0] = safe_cast_u16(0xD800 + (v >> 10));
+		str[1] = safe_cast_u16(0xDC00 + (v & bitmask10));
+		inc = 2;
+	}
+	return inc;
 }

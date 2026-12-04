@@ -187,4 +187,18 @@ String8Node		*str8_list_push_front_node(String8List *list, String8Node *node);
 String8Node		*str8_list_pop(String8List *list);
 String8List		*str8_list_from_argv(Arena *arena, int argc, char **argv);
 
+//////////
+// Unicode
+
+typedef struct UnicodeDecode
+{
+	u32 inc;
+	u32 codepoint;
+}	UnicodeDecode;
+
+UnicodeDecode	utf8_decode(u8 *str, u64 max);
+UnicodeDecode	utf16_decode(u16 *str, u64 max);
+u32	utf8_encode(u8 *str, u32 codepoint);
+u32	utf16_encode(u16 *str, u32 codepoint);
+
 #endif // !BASE_STRING_H

@@ -46,6 +46,58 @@ f64	mix_1f64(f64 a, f64 b, f64 t);
 /////////////
 // Vector ops
 
+#define v2f32(x, y)       vec_2f32((x), (y))
+#define v2i64(x, y)       vec_2i64((x), (y))
+#define v2i32(x, y)       vec_2i32((x), (y))
+#define v2i16(x, y)       vec_2i16((x), (y))
+#define v3f32(x, y, z)    vec_3f32((x), (y), (z))
+#define v3i32(x, y, z)    vec_3i32((x), (y), (z))
+#define v4f32(x, y, z, w) vec_4f32((x), (y), (z), (w))
+#define v4i32(x, y, z, w) vec_4i32((x), (y), (z), (w))
+
+Vec2F32		vec_2f32(f32 x, f32 y);
+Vec2I64		vec_2i64(i64 x, i64 y);
+Vec2I32		vec_2i32(i32 x, i32 y);
+Vec2I16		vec_2i16(i16 x, i16 y);
+Vec3F32		vec_3f32(f32 x, f32 y, f32 z);
+Vec3I32		vec_3i32(i32 x, i32 y, i32 z);
+Vec4F32		vec_4f32(f32 x, f32 y, f32 z, f32 w);
+Vec4I32		vec_4i32(i32 x, i32 y, i32 z, i32 w);
+
+Vec2F32		add_2f32(Vec2F32 a, Vec2F32 b);
+Vec2F32		sub_2f32(Vec2F32 a, Vec2F32 b);
+Vec2F32		mul_2f32(Vec2F32 a, Vec2F32 b);
+Vec2F32		div_2f32(Vec2F32 a, Vec2F32 b);
+Vec2F32		scale_2f32(Vec2F32 v, f32 s);
+f32		dot_2f32(Vec2F32 a, Vec2F32 b);
+f32		length_squared_2f32(Vec2F32 v);
+f32		length_2f32(Vec2F32 v);
+Vec2F32		normalize_2f32(Vec2F32 v);
+Vec2F32		mix_2f32(Vec2F32 a, Vec2F32 b, f32 t);
+
+Vec3F32		add_3f32(Vec3F32 a, Vec3F32 b);
+Vec3F32		sub_3f32(Vec3F32 a, Vec3F32 b);
+Vec3F32		mul_3f32(Vec3F32 a, Vec3F32 b);
+Vec3F32		div_3f32(Vec3F32 a, Vec3F32 b);
+Vec3F32		scale_3f32(Vec3F32 v, f32 s);
+f32		dot_3f32(Vec3F32 a, Vec3F32 b);
+Vec3F32		cross_3f32(Vec3F32 a, Vec3F32 b);
+f32		length_squared_3f32(Vec3F32 v);
+f32		length_3f32(Vec3F32 v);
+Vec3F32		normalize_3f32(Vec3F32 v);
+Vec3F32		mix_3f32(Vec3F32 a, Vec3F32 b, f32 t);
+
+Vec4F32		add_4f32(Vec4F32 a, Vec4F32 b);
+Vec4F32		sub_4f32(Vec4F32 a, Vec4F32 b);
+Vec4F32		mul_4f32(Vec4F32 a, Vec4F32 b);
+Vec4F32		div_4f32(Vec4F32 a, Vec4F32 b);
+Vec4F32		scale_4f32(Vec4F32 v, f32 s);
+f32		dot_4f32(Vec4F32 a, Vec4F32 b);
+f32		length_squared_4f32(Vec4F32 v);
+f32		length_4f32(Vec4F32 v);
+Vec4F32		normalize_4f32(Vec4F32 v);
+Vec4F32		mix_4f32(Vec4F32 a, Vec4F32 b, f32 t);
+
 Vec2I64		vec_2i64(i64 x, i64 y);
 Vec2I64		add_2i64(Vec2I64 a, Vec2I64 b);
 Vec2I64		sub_2i64(Vec2I64 a, Vec2I64 b);
@@ -174,6 +226,10 @@ f32		dim_1f32(Rng1F32 r);
 Rng1F32		union_1f32(Rng1F32 a, Rng1F32 b);
 Rng1F32		intersect_1f32(Rng1F32 a, Rng1F32 b);
 f32		clamp_1f32(Rng1F32 r, f32 v);
+
+#define r2f32(min, max) rng_2f32((min), (max))
+#define r2f32s(min, size) r2f32((min), (min)+(size))
+#define r2f32p(x, y, z, w) r2f32(v2f32((x), (y)), v2f32((z), (w)))
 
 Rng2I16		rng_2i16(Vec2I16 min, Vec2I16 max);
 Rng2I16		shift_2i16(Rng2I16 r, Vec2I16 x);
