@@ -48,6 +48,19 @@ LNX_WM_Window	*lnx_window_from_x11window(Window window)
 	return result;
 }
 
+Display * lnx_wm_display(void)
+{
+	Assert(lnx_wm_state != 0);
+	return lnx_wm_state->display;
+}
+
+Window lnx_wm_x11_window(WM_Window handle)
+{
+	if(wm_window_match(handle, wm_window_zero())) { return None; }
+	LNX_WM_Window *w = (LNX_WM_Window *)handle.u64[0];
+	return w->window;
+}
+
 ///////////////////
 // Window functions
 

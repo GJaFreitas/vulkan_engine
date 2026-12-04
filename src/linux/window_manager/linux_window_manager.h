@@ -103,5 +103,7 @@ typedef struct LNX_WM_State
 	u64 key_down_state[(WM_Key_COUNT+63)/64];
 }	LNX_WM_State;
 
+Display * lnx_wm_display(void);
+Window lnx_wm_x11_window(WM_Window handle);
 
 #endif // !LNX_WINDOW_MANAGER
