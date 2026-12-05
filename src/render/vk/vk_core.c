@@ -901,6 +901,9 @@ r_window_end_frame(WM_Window window, R_Handle window_equip)
 	res = vkQueueSubmit2(r_vk_state.graphics_queue, 1, &submit_info, VK_NULL_HANDLE);
 	Assert(res == VK_SUCCESS);
 	r_vk_state.submitted_this_frame = true;
+	if (wm_window_require_first_paint(window)) {
+		wm_window_first_paint(window);
+	}
 
 	// 3. Present swapchain image
 	VkPresentInfoKHR present_info = {

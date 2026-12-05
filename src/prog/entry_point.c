@@ -11,9 +11,6 @@ void	entry_point(int argc, char **argv)
 	r_init();
 	WM_Window	w = wm_window_open(r2f32p(0, 0, 800, 600), 0, str8_lit_const("yippe"));
 	R_Handle	r_handle = r_window_equip(w);
-
-
-	bool	first_paint = false;
 	while (1) {
 		Temp	scratch = scratch_begin(0, 0);
 		wm_get_events(scratch.arena, 0);
@@ -24,15 +21,7 @@ void	entry_point(int argc, char **argv)
 		r_window_end_frame(w, r_handle);
 		r_end_frame();
 		scratch_end(scratch);
-		if (first_paint == false) {
-			wm_window_first_paint(w);
-			first_paint = true;
-		}
 	}
-
-	printf("Hello world, vulkan is cool!\n");
-
-
 	r_window_unequip(w, r_handle);
 	wm_window_close(w);
 }

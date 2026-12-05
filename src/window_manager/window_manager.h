@@ -129,6 +129,7 @@ String8       wm_get_clipboard_text(Arena *arena);
 WM_Window     wm_window_open(Rng2F32 rect, WM_WindowFlags window_flags, String8 title);
 void          wm_window_close(WM_Window handle);
 void          wm_window_first_paint(WM_Window handle);
+bool          wm_window_require_first_paint(WM_Window handle);
 void          wm_window_set_title(WM_Window handle, String8 title);
 void          wm_window_focus(WM_Window handle);
 bool          wm_window_is_focused(WM_Window handle);

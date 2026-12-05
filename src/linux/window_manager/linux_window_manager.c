@@ -340,6 +340,7 @@ WM_Window	wm_window_open(Rng2F32 rect, WM_WindowFlags window_flags, String8 titl
 		}
 	}
 
+	w->needs_first_paint = true;
 	WM_Window handle = {(u64)w};
 	return handle;
 }
@@ -500,12 +501,20 @@ void	wm_window_set_title(WM_Window handle, String8 title)
 	scratch_end(scratch);
 }
 
+bool          wm_window_require_first_paint(WM_Window handle)
+{
+	if(wm_window_match(handle, wm_window_zero())) {return 0;}
+	LNX_WM_Window *w = (LNX_WM_Window *)handle.u64[0];
+	return w->needs_first_paint;
+}
+
 void	wm_window_first_paint(WM_Window handle)
 {
 	if(wm_window_match(handle, wm_window_zero())) {return;}
 	LNX_WM_Window *w = (LNX_WM_Window *)handle.u64[0];
 	XMapWindow(lnx_wm_state->display, w->window);
 	XFlush(lnx_wm_state->display);
+	w->needs_first_paint = false;
 }
 
 internal void lnx_wm_apply_focus(LNX_WM_Window *w)

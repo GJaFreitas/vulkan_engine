@@ -50,6 +50,7 @@ struct LNX_WM_Window
 	bool		is_maximized;
 	bool		is_minimized;
 	bool		is_fullscreen;
+	bool		needs_first_paint;
 
 	PointerBarrier	barriers[4];
 
