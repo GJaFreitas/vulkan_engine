@@ -82,6 +82,7 @@ base_srcs = files(
 gfx_srcs = files(
   'src/window_manager/window_manager.c',
   'src/render/vk/vk_core.c',
+  'src/render/render_core.c',
 )
 
 host_sources = files(

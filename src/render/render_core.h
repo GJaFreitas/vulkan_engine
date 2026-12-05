@@ -1,6 +1,7 @@
 #ifndef RENDER_CORE_H
 #define RENDER_CORE_H
 
+#include "vk_core.h"
 #include "base_types.h"
 
 typedef struct R_Batch2DNode R_Batch2DNode;
@@ -79,5 +80,63 @@ typedef struct R_PassList
 	R_PassNode *last;
 	u64         count;
 } R_PassList;
+
+#define R_MAX_WINDOWS 16
+
+typedef struct R_WindowSnapshot
+{
+	WM_Window window;
+	Vec2I32   client_size;
+} R_WindowSnapshot;
+
+typedef struct R_WindowPassNode R_WindowPassNode;
+struct R_WindowPassNode
+{
+	R_WindowPassNode *next;
+	WM_Window         window;
+	R_PassList        passes;
+};
+
+typedef struct R_WindowPassList
+{
+	R_WindowPassNode *first;
+	R_WindowPassNode *last;
+	u64               count;
+} R_WindowPassList;
+
+typedef struct R_FramePacket
+{
+	Arena            *arena;
+	R_WindowPassList  window_passes;
+} R_FramePacket;
+
+typedef struct R_FrameRing
+{
+	Mutex            mutex;
+	CondVar          sim_cv;
+	CondVar          render_cv;
+
+	R_FramePacket    slots[R_VK_MAX_FRAMES_IN_FLIGHT];
+	u64              write_idx;
+	u64              read_idx;
+	bool             quit;
+
+	// Authoritative active window snapshot (written by Lane 0 under mutex, read by Sim)
+	R_WindowSnapshot active_windows[R_MAX_WINDOWS];
+	u32              active_window_count;
+} R_FrameRing;
+
+void	r_frame_ring_init(R_FrameRing *ring);
+void	r_frame_ring_release(R_FrameRing *ring);
+
+R_FramePacket *r_frame_ring_begin_produce(R_FrameRing *ring);
+void r_frame_ring_end_produce(R_FrameRing *ring);
+R_FramePacket * r_frame_ring_begin_consume(R_FrameRing *ring);
+void r_frame_ring_end_consume(R_FrameRing *ring);
+void r_frame_ring_signal_quit(R_FrameRing *ring);
+
+R_WindowPassNode * r_frame_packet_push_window(R_FramePacket *pkt, WM_Window window);
+void r_frame_ring_set_active_windows(R_FrameRing *ring, R_WindowSnapshot *windows, u32 count);
+u32 r_frame_ring_get_active_windows(R_FrameRing *ring, R_WindowSnapshot *out_windows);
 
 #endif // !RENDER_CORE_H
