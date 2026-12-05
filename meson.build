@@ -5,6 +5,8 @@ project('multi threaded grep', 'c', version: '0.0.1',
   ]
 )
 
+fs = import('fs')
+
 cc = meson.get_compiler('c')
 ignore_override_warnings = cc.get_supported_arguments([
     '-Wno-override-init',         # GCC
@@ -17,6 +19,35 @@ add_project_arguments('-DCGLM_ALL_UNALIGNED', language : 'c')
 
 math_dep = cc.find_library('m', required: true)
 dl_dep = cc.find_library('dl', required: true)
+
+# ── Shaders ───────────────────────────────────────────────────────────
+
+slangc = find_program('slangc', required: true)
+
+shader_srcs = files(
+  'shaders/ui_uber.slang',
+)
+
+shader_out_dir = meson.project_source_root() / 'shaders' / 'compiled'
+run_command('mkdir', '-p', shader_out_dir, check: true)
+
+compiled_shaders = []
+foreach src : shader_srcs
+  compiled_shaders += custom_target(
+    fs.stem(src) + '_spv',
+    input: src,
+    output: '@BASENAME@.spv',
+    command: [
+      slangc, '@INPUT@',
+      '-target', 'spirv',
+      '-profile', 'spirv_1_6',
+      '-emit-spirv-directly',
+      '-O2',
+      '-o', shader_out_dir / '@OUTPUT@',
+    ],
+    build_by_default: true,
+  )
+endforeach
 
 # ── Sources and includes ──────────────────────────────────────────────
 
@@ -53,7 +84,7 @@ host_sources = files(
   'src/prog/entry_point.c',
 )
 
-# ── Linux ────────────────────────────────────────────────────────
+# ── Linux ─────────────────────────────────────────────────────────────
 
 linux_srcs = files(
   'src/linux/base/linux_base.c',
@@ -74,7 +105,8 @@ x11_deps = [
 engine_deps = [math_dep, dl_dep, x11_deps]
 
 executable('window',
-  [base_srcs, gfx_srcs, linux_srcs, host_sources],
+  [base_srcs, gfx_srcs, linux_srcs, host_sources, compiled_shaders],
+  objects: files('src/render/vk/vma/vma_wrapper.o'),
   include_directories: [inc_dirs],
   dependencies: [engine_deps],
 )

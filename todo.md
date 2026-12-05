@@ -1,43 +1,9 @@
-# TODO LIST
-
-[X] Query performance counter;
-
-[X] move the file reading function from vulkan to the base layer;
-
-[X] have a file with all the global variables and be able to modify it on the fly with hot reloading kind of thing;
-
-[X] create logging functionality;
-
-[X] Change all allocations in gltf loading to be arenas
-
-[X] Make pipeline creation more modular pipelineCreate(PipelineCreationInfo info)?
-
-[ ] Create a keybind load and write function that keeps track of bound keys.
-
-[X] UI pipeline
-
-[X] Menu/console for messing with stuff
-
-[ ] Map editor mode
-
-[X] Fix antialiasing in font rendering
-
-[ ] Implement indirect drawing
-
-[X] Set a g_frame_arena variable to make frame allocations easier
-
-[ ] Add a skybox
-
-[ ] Change model matrix calculations (and other pre computing tasks) to a compute shader
-
-
-### --- STUFF THAT DOESNT WORK ---
-
-Change strViewChr() to strViewUpToChar()
-
-### --- IDEAS FOR LATER THAT I CANT IMPLEMENT NOW ---
-
-outfits should be customizable with an unlock like a spell for doing it
-re-enactement should work in cutscenes
-
-Entities dont have to be updated every frame if they are no close to the player.
+- [x] `vma_wrapper.h` / `vma_wrapper.cpp` / `vma_wrapper.o` (zero `libstdc++`)
+- [x] `r_vk_buffer_create` / `destroy`, `r_vk_image_create` / `destroy`, `r_vk_cmd_transition_image`, `r_vk_cmd_begin_single` / `end_single`
+- [x] `r_init`, `r_window_equip`, `r_window_unequip`, `r_vk_window_recreate_swapchain`
+- [x] `R_VK_PipelineRegistry` (`r_vk_shader_register`, `r_vk_pipeline_get_or_create`, `r_vk_cmd_set_default_dynamic_state`)
+- [ ] Per-frame mapped `upload_buffer` + `r_begin_frame` / `r_end_frame`
+- [ ] `r_window_begin_frame` / `r_window_end_frame` (clear & present loop)
+- [ ] `r_window_submit` + `ui.slang` (first indirect 2D boxes)
+- [ ] `r_tex2d_alloc` / `r_fill_tex2d_region` / `r_tex2d_release` + per-frame graveyard
+- [ ] `r_buffer_alloc` / `r_buffer_release`
