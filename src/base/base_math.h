@@ -271,4 +271,112 @@ Vec2F32		clamp_2f32(Rng2F32 r, Vec2F32 v);
 
 Rng1U64	range_from_n_idx_n_count_m_count(u64 n_idx, u64 n_count, u64 m_count);
 
+////////////////////////////////
+//~ Matrix Types (Column-Major, cglm-compatible)
+
+typedef union Mat2x2F32 Mat2x2F32;
+union Mat2x2F32
+{
+	Vec2F32 cols[2];
+	f32     v[2][2];
+	f32     e[4];
+	mat2    cglm;
+};
+StaticAssert(sizeof(Mat2x2F32) == sizeof(mat2));
+
+typedef union Mat3x3F32 Mat3x3F32;
+union Mat3x3F32
+{
+	Vec3F32 cols[3];
+	f32     v[3][3];
+	f32     e[9];
+	mat3    cglm;
+};
+StaticAssert(sizeof(Mat3x3F32) == sizeof(mat3));
+
+typedef union Mat4x4F32 Mat4x4F32;
+union Mat4x4F32
+{
+	Vec4F32 cols[4];
+	f32     v[4][4];
+	f32     e[16];
+	mat4    cglm;
+};
+StaticAssert(sizeof(Mat4x4F32) == sizeof(mat4));
+
+////////////////////////////////
+//~ Matrix Constructors & Macros
+
+static inline Mat2x2F32
+mat_2x2f32(Vec2F32 c0, Vec2F32 c1)
+{
+	Mat2x2F32 m = { .cols = { c0, c1 } };
+	return m;
+}
+
+static inline Mat2x2F32
+mat_2x2f32_diag(f32 d)
+{
+	Mat2x2F32 m = {
+		.v = {
+			{ d, 0.0f },
+			{ 0.0f, d },
+		}
+	};
+	return m;
+}
+
+static inline Mat3x3F32
+mat_3x3f32(Vec3F32 c0, Vec3F32 c1, Vec3F32 c2)
+{
+	Mat3x3F32 m = { .cols = { c0, c1, c2 } };
+	return m;
+}
+
+static inline Mat3x3F32
+mat_3x3f32_diag(f32 d)
+{
+	Mat3x3F32 m = {
+		.v = {
+			{ d, 0.0f, 0.0f },
+			{ 0.0f, d, 0.0f },
+			{ 0.0f, 0.0f, d },
+		}
+	};
+	return m;
+}
+
+static inline Mat4x4F32
+mat_4x4f32(Vec4F32 c0, Vec4F32 c1, Vec4F32 c2, Vec4F32 c3)
+{
+	Mat4x4F32 m = { .cols = { c0, c1, c2, c3 } };
+	return m;
+}
+
+static inline Mat4x4F32
+mat_4x4f32_diag(f32 d)
+{
+	Mat4x4F32 m = {
+		.v = {
+			{ d, 0.0f, 0.0f, 0.0f },
+			{ 0.0f, d, 0.0f, 0.0f },
+			{ 0.0f, 0.0f, d, 0.0f },
+			{ 0.0f, 0.0f, 0.0f, d },
+		}
+	};
+	return m;
+}
+
+#define m2f32(c0, c1)         mat_2x2f32((c0), (c1))
+#define m2f32_d(d)            mat_2x2f32_diag((d))
+#define m2f32_id()            mat_2x2f32_diag(1.0f)
+
+#define m3f32(c0, c1, c2)     mat_3x3f32((c0), (c1), (c2))
+#define m3f32_d(d)            mat_3x3f32_diag((d))
+#define m3f32_id()            mat_3x3f32_diag(1.0f)
+
+#define m4f32(c0, c1, c2, c3) mat_4x4f32((c0), (c1), (c2), (c3))
+#define m4f32_d(d)            mat_4x4f32_diag((d))
+#define m4f32_id()            mat_4x4f32_diag(1.0f)
+
 #endif // !BASE_MATH_H

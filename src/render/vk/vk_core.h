@@ -230,7 +230,8 @@ typedef struct R_VK_FrameResources
 	u64             upload_offset;
 } R_VK_FrameResources;
 
-R_VK_UploadAlloc r_vk_frame_upload_alloc(u64 size, u64 alignment);
+R_VK_UploadAlloc r_vk_frame_upload_alloc(u64 size);
+
 
 void      r_begin_frame(void);
 void      r_end_frame(void);

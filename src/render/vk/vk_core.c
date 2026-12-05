@@ -7,6 +7,8 @@
 #include <vulkan/vulkan_core.h>
 #include "vma/vma_wrapper.h"
 #include "vk_core.h"
+#include "gpu_types.h"
+#include "render_core.h"
 
 #include <stdio.h>
 
@@ -717,13 +719,12 @@ r_vk_current_frame(void)
 }
 
 R_VK_UploadAlloc
-r_vk_frame_upload_alloc(u64 size, u64 alignment)
+r_vk_frame_upload_alloc(u64 size)
 {
 	Assert(size > 0);
-	Assert(alignment > 0 && IsPow2(alignment));
 
 	R_VK_FrameResources *frame = r_vk_current_frame();
-	u64 aligned_offset = AlignPow2(frame->upload_offset, alignment);
+	u64 aligned_offset = AlignPow2(frame->upload_offset, 16);
 	Assert(aligned_offset + size <= frame->upload_buffer.capacity);
 
 	frame->upload_offset = aligned_offset + size;
@@ -931,12 +932,8 @@ r_window_end_frame(WM_Window window, R_Handle window_equip)
 void
 r_window_submit(WM_Window window, R_Handle window_equip, R_PassList *passes)
 {
-	(void)window;
-	(void)passes; // TODO(render): Iterate R_PassList (3D World, Shadow, 2D UI) instead of hardcoded test draw
-
 	R_VK_Window *win = (R_VK_Window *)window_equip.u64[0];
-	if(win == 0 || !win->frame_active)
-	{
+	if(win == 0 || !win->frame_active) {
 		return;
 	}
 
@@ -944,21 +941,19 @@ r_window_submit(WM_Window window, R_Handle window_equip, R_PassList *passes)
 	VkCommandBuffer cmd = frame->cmd_buf;
 	u32 img_idx = win->current_image_index;
 
-	// 1. Begin Dynamic Rendering
-	// TODO: Add depth attachment (win->depth_image.view) when 3D passes are enabled
+	// 1. Begin Dynamic Rendering (Swapchain Clear + Color Output)
+	// TODO: Attach win->depth_image.view when 3D passes are added
 	VkRenderingAttachmentInfo color_attachment = {
 		.sType       = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
 		.imageView   = win->image_views[img_idx],
 		.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
 		.loadOp      = VK_ATTACHMENT_LOAD_OP_CLEAR,
 		.storeOp     = VK_ATTACHMENT_STORE_OP_STORE,
-		.clearValue  = { .color = {{ 0.04f, 0.04f, 0.06f, 1.0f }} },
+		.clearValue  = { .color = {{ 0.0f, 0.0f, 0.0f, 1.0f }} },
 	};
 
 	VkRenderingInfo rendering_info = {
 		.sType                = VK_STRUCTURE_TYPE_RENDERING_INFO,
-		// NOTE: renderArea spans the full swapchain so LOAD_OP_CLEAR clears the whole window.
-		// Sub-viewports (e.g. 3D scene inside editor UI) are controlled via vkCmdSetViewport / vkCmdSetScissor below.
 		.renderArea           = { .offset = { 0, 0 }, .extent = win->extent },
 		.layerCount           = 1,
 		.colorAttachmentCount = 1,
@@ -967,25 +962,7 @@ r_window_submit(WM_Window window, R_Handle window_equip, R_PassList *passes)
 
 	vkCmdBeginRendering(cmd, &rendering_info);
 
-	// 2. Viewport & Scissor
-	// TODO: Set viewport & scissor to the 3D scene sub-rect (viewport_offset, viewport_extent)
-	//               for 3D passes, then reset to full swapchain {0, 0, win->extent} (and per-batch clip_rect) for 2D UI.
-	VkViewport viewport = {
-		.x        = 0.0f,
-		.y        = 0.0f,
-		.width    = (f32)win->extent.width,
-		.height   = (f32)win->extent.height,
-		.minDepth = 0.0f,
-		.maxDepth = 1.0f,
-	};
-	VkRect2D scissor = {
-		.offset = { 0, 0 },
-		.extent = win->extent,
-	};
-	vkCmdSetViewport(cmd, 0, 1, &viewport);
-	vkCmdSetScissor(cmd, 0, 1, &scissor);
-
-	// 3. Bind Global Bindless Descriptor Set
+	// 2. Bind Global Bindless Descriptor Set
 	vkCmdBindDescriptorSets(
 		cmd,
 		VK_PIPELINE_BIND_POINT_GRAPHICS,
@@ -997,36 +974,128 @@ r_window_submit(WM_Window window, R_Handle window_equip, R_PassList *passes)
 		0
 	);
 
-	// 4. Bind UI Pipeline + Set Required Dynamic States
-	VkPipeline ui_pipeline = r_vk_pipeline_get_or_create(
-		r_vk_pipeline_key_ui(r_vk_state.ui_shader_id, win->surface_format.format)
-	);
-	vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, ui_pipeline);
-	r_vk_cmd_set_default_dynamic_state(cmd, VK_CULL_MODE_NONE, VK_COMPARE_OP_ALWAYS, false, false);
+	// 3. Iterate Render Passes
+	if(passes != 0)
+	{
+		for(R_PassNode *pass_node = passes->first; pass_node != 0; pass_node = pass_node->next)
+		{
+			R_Pass *pass = &pass_node->v;
+			switch(pass->kind)
+			{
+				default: break;
 
-	// 5. Write Indirect Command Into Frame Upload Buffer & Fire Draw
-	// TODO: Replace dummy 3-vertex triangle with R_Rect2DInst batch uploads + vkCmdDrawIndirect per batch group
-	R_VK_UploadAlloc indirect_alloc = r_vk_frame_upload_alloc(
-		sizeof(VkDrawIndirectCommand),
-		alignof(VkDrawIndirectCommand)
-	);
-	VkDrawIndirectCommand *indirect_cmd = (VkDrawIndirectCommand *)indirect_alloc.cpu;
-	*indirect_cmd = (VkDrawIndirectCommand){
-		.vertexCount   = 3,
-		.instanceCount = 1,
-		.firstVertex   = 0,
-		.firstInstance = 0,
-	};
+				case R_PassKind_UI:
+				{
+					R_PassParams_UI *ui = pass->params_ui;
+					if(ui == 0 || ui->rects.count == 0)
+					{
+						break;
+					}
 
-	vkCmdDrawIndirect(
-		cmd,
-		frame->upload_buffer.handle,
-		indirect_alloc.offset,
-		1,
-		sizeof(VkDrawIndirectCommand)
-	);
+					// Full-window viewport for 2D UI pixel coordinates
+					VkViewport viewport = {
+						.x        = 0.0f,
+						.y        = 0.0f,
+						.width    = (f32)win->extent.width,
+						.height   = (f32)win->extent.height,
+						.minDepth = 0.0f,
+						.maxDepth = 1.0f,
+					};
+					vkCmdSetViewport(cmd, 0, 1, &viewport);
 
-	// 6. End Dynamic Rendering
+					VkPipeline ui_pipeline = r_vk_pipeline_get_or_create(
+						r_vk_pipeline_key_ui(r_vk_state.ui_shader_id, win->surface_format.format)
+					);
+					vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, ui_pipeline);
+					r_vk_cmd_set_default_dynamic_state(cmd, VK_CULL_MODE_NONE, VK_COMPARE_OP_ALWAYS, false, false);
+					vkCmdSetPrimitiveTopology(cmd, VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP);
+
+					// Each BatchGroup2DNode shares a clip_rect -> 1 scissor + 1 indirect draw
+					for(R_BatchGroup2DNode *group = ui->rects.first; group != 0; group = group->next)
+					{
+						u64 total_bytes = group->batches.byte_count;
+						if(total_bytes == 0)
+						{
+							continue;
+						}
+
+						Assert(group->batches.bytes_per_inst == sizeof(R_Rect2DInst));
+						u32 instance_count = (u32)(total_bytes / sizeof(R_Rect2DInst));
+
+						// Compute clamped scissor from group clip_rect (empty clip -> full window)
+						Rng2F32 clip = group->params.clip;
+						bool has_clip = (clip.x1 > clip.x0) && (clip.y1 > clip.y0);
+						VkRect2D scissor = {
+							.offset = { 0, 0 },
+							.extent = win->extent,
+						};
+						if(has_clip)
+						{
+							i32 x0 = (i32)Clamp(0.0f, clip.x0, (f32)win->extent.width);
+							i32 y0 = (i32)Clamp(0.0f, clip.y0, (f32)win->extent.height);
+							i32 x1 = (i32)Clamp(0.0f, clip.x1, (f32)win->extent.width);
+							i32 y1 = (i32)Clamp(0.0f, clip.y1, (f32)win->extent.height);
+							if(x1 <= x0 || y1 <= y0)
+							{
+								continue;
+							}
+							scissor.offset.x      = x0;
+							scissor.offset.y      = y0;
+							scissor.extent.width  = (u32)(x1 - x0);
+							scissor.extent.height = (u32)(y1 - y0);
+						}
+						vkCmdSetScissor(cmd, 0, 1, &scissor);
+
+						// Stream all chunked R_Batch2DNodes into one contiguous GPU allocation
+						R_VK_UploadAlloc inst_alloc = r_vk_frame_upload_alloc(total_bytes);
+						u8 *dst = (u8 *)inst_alloc.cpu;
+						for(R_Batch2DNode *batch = group->batches.first; batch != 0; batch = batch->next)
+						{
+							if(batch->byte_count > 0)
+							{
+								MemoryCopy(dst, batch->v, batch->byte_count);
+								dst += batch->byte_count;
+							}
+						}
+
+						// Push BDA pointer for this group's instance slice
+						UIRootConstants push = {
+							.instance_addr = inst_alloc.gpu_addr,
+							.viewport_size = v2f32((f32)win->extent.width, (f32)win->extent.height),
+						};
+						vkCmdPushConstants(
+							cmd,
+							r_vk_state.global_pipeline_layout,
+							VK_SHADER_STAGE_ALL,
+							0,
+							sizeof(push),
+							&push
+						);
+
+						// Write indirect command & draw
+						R_VK_UploadAlloc indirect_alloc = r_vk_frame_upload_alloc(sizeof(VkDrawIndirectCommand));
+						VkDrawIndirectCommand *indirect_cmd = (VkDrawIndirectCommand *)indirect_alloc.cpu;
+						*indirect_cmd = (VkDrawIndirectCommand){
+							.vertexCount   = 4,
+							.instanceCount = instance_count,
+							.firstVertex   = 0,
+							.firstInstance = 0,
+						};
+
+						vkCmdDrawIndirect(
+							cmd,
+							frame->upload_buffer.handle,
+							indirect_alloc.offset,
+							1,
+							sizeof(VkDrawIndirectCommand)
+						);
+					}
+				} break;
+			}
+		}
+	}
+
+	// 4. End Dynamic Rendering
 	vkCmdEndRendering(cmd);
 }
 
@@ -1240,7 +1309,6 @@ r_window_equip(WM_Window window)
 void
 r_window_unequip(WM_Window window, R_Handle window_equip)
 {
-	(void)window;
 	R_VK_Window *win = (R_VK_Window *)window_equip.u64[0];
 	if(win == 0) { return; }
 

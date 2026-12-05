@@ -39,9 +39,11 @@ foreach src : shader_srcs
     output: '@BASENAME@.spv',
     command: [
       slangc, '@INPUT@',
+      '-I', meson.project_source_root() / 'shaders' / 'include',
       '-target', 'spirv',
       '-profile', 'spirv_1_6',
       '-emit-spirv-directly',
+      '-fvk-use-scalar-layout',
       '-O2',
       '-o', shader_out_dir / '@OUTPUT@',
     ],
@@ -58,6 +60,8 @@ inc_dirs = include_directories(
   'src/linux/base',
   'src/window_manager',
   'src/render/vk',
+  'src/render',
+  'shaders/include',
 )
 
 base_srcs = files(

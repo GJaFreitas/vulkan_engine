@@ -24,21 +24,6 @@ typedef double		f64;
 typedef double		float64;
 typedef double		real64;
 
-typedef float		float2[2];
-typedef float		float3[3];
-typedef float		float4[4];
-typedef float4		float4x4[4];
-
-
-typedef int		int2[2];
-typedef int		int3[3];
-typedef int		int4[4];
-
-typedef u32		uint;
-typedef uint		uint2[2];
-typedef uint		uint3[3];
-typedef uint		uint4[4];
-
 ///////////////
 // Vector Types
 
@@ -52,6 +37,7 @@ union Vec2F32
 		f32 x;
 		f32 y;
 	};
+	vec2 cglm;
 	f32 v[2];
 };
 
@@ -109,6 +95,7 @@ union Vec3F32
 		f32 _x0;
 		Vec2F32 yz;
 	};
+	vec3 cglm;
 	f32 v[3];
 };
 
@@ -161,6 +148,7 @@ union Vec4F32
 		f32 _x0;
 		Vec3F32 yzw;
 	};
+	vec4 cglm;
 	f32 v[4];
 };
 

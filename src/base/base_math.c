@@ -248,3 +248,25 @@ Vec2F32 dim_2f32(Rng2F32 r)                            {Vec2F32 dim = {((r.max.x
 Rng2F32 union_2f32(Rng2F32 a, Rng2F32 b)               {Rng2F32 c; c.p0.x = Min(a.min.x, b.min.x); c.p0.y = Min(a.min.y, b.min.y); c.p1.x = Max(a.max.x, b.max.x); c.p1.y = Max(a.max.y, b.max.y); return c;}
 Rng2F32 intersect_2f32(Rng2F32 a, Rng2F32 b)           {Rng2F32 c; c.p0.x = Max(a.min.x, b.min.x); c.p0.y = Max(a.min.y, b.min.y); c.p1.x = Min(a.max.x, b.max.x); c.p1.y = Min(a.max.y, b.max.y); return c;}
 Vec2F32 clamp_2f32(Rng2F32 r, Vec2F32 v)               {v.x = Clamp(r.min.x, v.x, r.max.x); v.y = Clamp(r.min.y, v.y, r.max.y); return v;}
+
+/////////////
+// Rgba stuff
+
+u32 u32_from_rgba(Vec4F32 rgba)
+{
+	u32 result = 0;
+	result |= ((u32)((u8)(rgba.x*255.f))) << 24;
+	result |= ((u32)((u8)(rgba.y*255.f))) << 16;
+	result |= ((u32)((u8)(rgba.z*255.f))) <<  8;
+	result |= ((u32)((u8)(rgba.w*255.f))) <<  0;
+	return result;
+}
+
+Vec4F32 rgba_from_u32(u32 hex)
+{
+	Vec4F32 result = v4f32(((hex&0xff000000)>>24)/255.f,
+			((hex&0x00ff0000)>>16)/255.f,
+			((hex&0x0000ff00)>> 8)/255.f,
+			((hex&0x000000ff)>> 0)/255.f);
+	return result;
+}
