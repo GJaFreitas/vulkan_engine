@@ -227,10 +227,6 @@ Rng1F32		union_1f32(Rng1F32 a, Rng1F32 b);
 Rng1F32		intersect_1f32(Rng1F32 a, Rng1F32 b);
 f32		clamp_1f32(Rng1F32 r, f32 v);
 
-#define r2f32(min, max) rng_2f32((min), (max))
-#define r2f32s(min, size) r2f32((min), (min)+(size))
-#define r2f32p(x, y, z, w) r2f32(v2f32((x), (y)), v2f32((z), (w)))
-
 Rng2I16		rng_2i16(Vec2I16 min, Vec2I16 max);
 Rng2I16		shift_2i16(Rng2I16 r, Vec2I16 x);
 Rng2I16		pad_2i16(Rng2I16 r, i16 x);
@@ -268,6 +264,45 @@ Vec2F32		dim_2f32(Rng2F32 r);
 Rng2F32		union_2f32(Rng2F32 a, Rng2F32 b);
 Rng2F32		intersect_2f32(Rng2F32 a, Rng2F32 b);
 Vec2F32		clamp_2f32(Rng2F32 r, Vec2F32 v);
+
+// 1D Range Macros
+#define r1u8(min, max)       rng_1u8((min), (max))
+#define r1u8s(min, size)     r1u8((min), (min)+(size))
+
+#define r1u16(min, max)      rng_1u16((min), (max))
+#define r1u16s(min, size)    r1u16((min), (min)+(size))
+
+#define r1u32(min, max)      rng_1u32((min), (max))
+#define r1u32s(min, size)    r1u32((min), (min)+(size))
+
+#define r1i32(min, max)      rng_1i32((min), (max))
+#define r1i32s(min, size)    r1i32((min), (min)+(size))
+
+#define r1u64(min, max)      rng_1u64((min), (max))
+#define r1u64s(min, size)    r1u64((min), (min)+(size))
+
+#define r1i64(min, max)      rng_1i64((min), (max))
+#define r1i64s(min, size)    r1i64((min), (min)+(size))
+
+#define r1f32(min, max)      rng_1f32((min), (max))
+#define r1f32s(min, size)    r1f32((min), (min)+(size))
+
+// 2D Range Macros
+#define r2i16(min, max)      rng_2i16((min), (max))
+#define r2i16s(min, size)    r2i16((min), add_2i16((min), (size)))
+#define r2i16p(x, y, z, w)   r2i16(v2i16((x), (y)), v2i16((z), (w)))
+
+#define r2i32(min, max)      rng_2i32((min), (max))
+#define r2i32s(min, size)    r2i32((min), add_2i32((min), (size)))
+#define r2i32p(x, y, z, w)   r2i32(v2i32((x), (y)), v2i32((z), (w)))
+
+#define r2i64(min, max)      rng_2i64((min), (max))
+#define r2i64s(min, size)    r2i64((min), add_2i64((min), (size)))
+#define r2i64p(x, y, z, w)   r2i64(v2i64((x), (y)), v2i64((z), (w)))
+
+#define r2f32(min, max)      rng_2f32((min), (max))
+#define r2f32s(min, size)    r2f32((min), add_2f32((min), (size)))
+#define r2f32p(x, y, z, w)   r2f32(v2f32((x), (y)), v2f32((z), (w)))
 
 Rng1U64	range_from_n_idx_n_count_m_count(u64 n_idx, u64 n_count, u64 m_count);
 
@@ -378,5 +413,11 @@ mat_4x4f32_diag(f32 d)
 #define m4f32(c0, c1, c2, c3) mat_4x4f32((c0), (c1), (c2), (c3))
 #define m4f32_d(d)            mat_4x4f32_diag((d))
 #define m4f32_id()            mat_4x4f32_diag(1.0f)
+
+/////////////
+// Rgba stuff
+
+Vec4F32 rgba_from_u32(u32 hex);
+u32 u32_from_rgba(Vec4F32 rgba);
 
 #endif // !BASE_MATH_H

@@ -116,6 +116,8 @@ String8		str8_cstring(char *str);
 String16	str16_cstring(u16 *str);
 String32	str32_cstring(u32 *str);
 
+String8		str8_zero(void);
+
 /////////////////////
 // String stylization
 String8		str8_to_lower(String8 str);
@@ -138,6 +140,10 @@ u8		*str8_find_chr(String8 str, u64 start_pos, char ch, StringMatchFlags flags);
 String8		str8_substr(String8 str, Rng1U64 range);
 String8		str8_skip(String8 str, u64 amount);
 String8		str8_chop(String8 str, u64 amount);
+String8		str8_prefix(String8 str, u64 size);
+String8		str8_chop_line(String8 *str);
+String8		str8_skip_chop_whitespace(String8 string);
+String8		str8_skip_chop_slashes(String8 string);
 
 ////////////////////
 // String formatting
@@ -157,7 +163,7 @@ String8		str8_from_unsigned(Arena *arena, u64 num);
 u64		str8_to_unsigned(String8 str);
 
 String8		str8_from_float(Arena *arena, f32 num);
-f32		str8_to_float(String8 str);
+f64		str8_to_float(String8 str);
 
 /////////////////////////////
 // String splitting / joining
@@ -200,5 +206,20 @@ UnicodeDecode	utf8_decode(u8 *str, u64 max);
 UnicodeDecode	utf16_decode(u16 *str, u64 max);
 u32	utf8_encode(u8 *str, u32 codepoint);
 u32	utf16_encode(u16 *str, u32 codepoint);
+
+/////////////////////////////////
+// String <=> Integer conversions
+
+i64 sign_from_str8(String8 string, String8 *string_tail);
+bool str8_is_integer(String8 string, u32 radix);
+bool str8_is_integer_signed(String8 string, u32 radix);
+u64 u64_from_str8(String8 string, u32 radix);
+i64 i64_from_str8(String8 string, u32 radix);
+u32 u32_from_str8(String8 string, u32 radix);
+i32 i32_from_str8(String8 string, u32 radix);
+bool try_u64_from_str8_c_rules(String8 string, u64 *x);
+bool try_i64_from_str8_c_rules(String8 string, i64 *x);
+
+u32	str8_rgb_from_hex(String8 string);
 
 #endif // !BASE_STRING_H

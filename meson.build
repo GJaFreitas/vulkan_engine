@@ -61,6 +61,8 @@ inc_dirs = include_directories(
   'src/window_manager',
   'src/render/vk',
   'src/render',
+  'src/ui',
+  'src/dl',
   'shaders/include',
 )
 
@@ -83,10 +85,13 @@ gfx_srcs = files(
   'src/window_manager/window_manager.c',
   'src/render/vk/vk_core.c',
   'src/render/render_core.c',
+  'src/ui/ui_core.c',
+  'src/ui/ui_theme.c',
 )
 
 host_sources = files(
   'src/prog/entry_point.c',
+  'src/dl/dl_core.c',
 )
 
 # ── Linux ─────────────────────────────────────────────────────────────
@@ -107,6 +112,7 @@ x11_deps = [
 
 # ── Executable ────────────────────────────────────────────────────────
 
+engine_srcs = [base_srcs, gfx_srcs, linux_srcs, host_sources, compiled_shaders]
 engine_deps = [math_dep, dl_dep, x11_deps]
 
 executable('window',
@@ -114,4 +120,19 @@ executable('window',
   objects: files('src/render/vk/vma/vma_wrapper.o'),
   include_directories: [inc_dirs],
   dependencies: [engine_deps],
+  export_dynamic: true,
+)
+
+# ── Dynamic Linked Files ─────────────────────────────────────────────────────────────
+
+dinamic_srcs = files(
+  'src/ui/ui_dynamic.c',
+)
+
+game_module = shared_library('game_module',
+  dinamic_srcs,
+  include_directories: [inc_dirs],
+  dependencies: engine_deps,
+  # Allow symbol resolution at load time if needed
+  override_options: ['b_lundef=false'],
 )

@@ -519,6 +519,8 @@ void	print(const char *fmt, ...);
 //////////
 // Timings
 
+u64	get_ms(void);
+
 ///////////////////////////
 // Entry point to real main
 #include "base_thread.h"

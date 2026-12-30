@@ -14,6 +14,7 @@
 #include <stdarg.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <time.h>
 
 int	main(int argc, char **argv)
 {
@@ -81,6 +82,13 @@ void	release_memory(void *ptr, u64 size)
 ///////////////////
 // Helper functions
 
+u64	get_ms(void)
+{
+	struct timespec ts = {0};
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	u64 result = (u64)ts.tv_sec * 1000000ull + (u64)ts.tv_nsec / 1000ull;
+	return result;
+}
 
 DateTime	lnx_date_time_from_tm(tm in, u32 msec)
 {

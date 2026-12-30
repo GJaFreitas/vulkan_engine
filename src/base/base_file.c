@@ -1,4 +1,5 @@
 #include "base_file.h"
+#include "base_thread_ctx.h"
 #include "base_core.h"
 #include "base_math.h"
 
@@ -31,9 +32,46 @@ String8		data_from_file_path(Arena *arena, String8 path)
 
 bool		write_data_to_file_path(String8 path, String8 data)
 {
-	File	file = file_open(AccessFlags_Read, path);
-	bool result = file_write(file, rng_1u64(0, data.size), data.str) == data.size;
+	File	file = file_open(AccessFlags_Write, path);
+	if (file_match(file, file_zero())) return false;
+	bool result = (file_write(file, rng_1u64(0, data.size), data.str) == data.size);
 	file_close(file);
+	return result;
+}
+
+bool		write_data_list_to_file_path(String8 path, String8List list)
+{
+	File	file = file_open(AccessFlags_Write, path);
+	if (file_match(file, file_zero())) return false;
+	Temp	scratch = scratch_begin(0, 0);
+	u64	write_buf_size = KB(64);
+	u8	*write_buf = push_array_no_zero(scratch.arena, u8, write_buf_size);
+	u64	write_buf_used = 0;
+	u64	file_offset = 0;
+	String8Node	*string_node = list.first;
+	u64	cur_string_offset = 0;
+	for (;file_offset < list.combined_size;) {
+		// Fill write buffer
+		for (;string_node != 0;) {
+			u64	bytes_to_copy = string_node->string.size - cur_string_offset;
+			bytes_to_copy = Min(bytes_to_copy, write_buf_size - write_buf_used);
+			MemoryCopy(write_buf + write_buf_used, string_node->string.str + cur_string_offset, bytes_to_copy);
+			cur_string_offset += bytes_to_copy;
+			write_buf_used += bytes_to_copy;
+			// Did we copy the whole string? If not then break and we keep copying from this string
+			if (cur_string_offset < string_node->string.size) break;
+			// If yes then reset the string offset and start copying from the next one
+			cur_string_offset = 0;
+			string_node = string_node->next;
+		}
+		u64 written_bytes = file_write(file, rng_1u64(file_offset, file_offset + write_buf_used), write_buf);
+		file_offset += written_bytes;
+		if (written_bytes != write_buf_used) break;
+		write_buf_used = 0;
+	}
+	bool result = (file_offset == list.combined_size);
+	file_close(file);
+	scratch_end(scratch);
 	return result;
 }
 
