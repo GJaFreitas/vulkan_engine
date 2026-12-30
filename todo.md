@@ -1,9 +1,0 @@
-- [x] `vma_wrapper.h` / `vma_wrapper.cpp` / `vma_wrapper.o` (zero `libstdc++`)
-- [x] `r_vk_buffer_create` / `destroy`, `r_vk_image_create` / `destroy`, `r_vk_cmd_transition_image`, `r_vk_cmd_begin_single` / `end_single`
-- [x] `r_init`, `r_window_equip`, `r_window_unequip`, `r_vk_window_recreate_swapchain`
-- [x] `R_VK_PipelineRegistry` (`r_vk_shader_register`, `r_vk_pipeline_get_or_create`, `r_vk_cmd_set_default_dynamic_state`)
-- [x] Per-frame mapped `upload_buffer` + `r_begin_frame` / `r_end_frame`
-- [x] `r_window_begin_frame` / `r_window_end_frame` (clear & present loop)
-- [ ] `r_window_submit` + `ui.slang` (first indirect 2D boxes)
-- [ ] `r_tex2d_alloc` / `r_fill_tex2d_region` / `r_tex2d_release` + per-frame graveyard
-- [ ] `r_buffer_alloc` / `r_buffer_release`
