@@ -20,6 +20,18 @@ add_project_arguments('-DCGLM_ALL_UNALIGNED', language : 'c')
 math_dep = cc.find_library('m', required: true)
 dl_dep = cc.find_library('dl', required: true)
 
+sh = find_program('sh')
+vma_dir = meson.current_source_dir() / 'src/render/vk/vma'
+vma_wrapper = custom_target('vma_wrapper',
+  output: 'vma_wrapper.o',
+  command: [
+    sh, '-c',
+    'cd "$1" && sh ./build_script.sh && cp vma_wrapper.o "$2"',
+    '--', vma_dir, meson.current_build_dir() / 'vma_wrapper.o',
+  ],
+  build_by_default: true,
+)
+
 # ── Shaders ───────────────────────────────────────────────────────────
 
 slangc = find_program('slangc', required: true)
@@ -116,8 +128,7 @@ engine_srcs = [base_srcs, gfx_srcs, linux_srcs, host_sources, compiled_shaders]
 engine_deps = [math_dep, dl_dep, x11_deps]
 
 executable('window',
-  [base_srcs, gfx_srcs, linux_srcs, host_sources, compiled_shaders],
-  objects: files('src/render/vk/vma/vma_wrapper.o'),
+  [vma_wrapper, base_srcs, gfx_srcs, linux_srcs, host_sources, compiled_shaders],
   include_directories: [inc_dirs],
   dependencies: [engine_deps],
   export_dynamic: true,
