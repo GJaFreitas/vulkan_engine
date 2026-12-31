@@ -1,4 +1,5 @@
 #include "base_core.h"
+#include "ui_theme.h"
 #include "base_math.h"
 #include "base_str.h"
 #include "vk_core.h"
@@ -36,9 +37,26 @@ typedef struct SimLoopCtx
 	u64          prev_us;
 } SimLoopCtx;
 
+
+// TODO: This stuff needs to live somewhere else maybe even codegen or something
+const static String8 dynamic_ui_file_name = str8_lit_const("src/ui/ui_dynamic.c");
+const static String8 editor_theme_file_name = str8_lit_const("data/themes/editor_theme.toml");
+static void          (*ui_func)(void) = 0;
+
 void	entry_point(int argc, char **argv)
 {
 	Temp	scratch = scratch_begin(0, 0);
+
+	// Init stuff
+	file_start_watch(dynamic_ui_file_name);
+	file_start_watch(editor_theme_file_name);
+	DL_FileHandle ui_module = {0};
+	if (dl_recompile(str8_lit_const("meson compile -C build")))
+	{
+		ui_module = dl_load_file(str8_lit_const("/home/bag/dev/window/build/libgame_module.so"));
+		ui_func   = dl_load_function(ui_module, str8_lit("draw_editor_ui"));
+	}
+
 	// TODO: Change this, 2 is for debug purposes
 	u32	thread_count = 2;
 	ThreadParams	*params = push_array(scratch.arena, ThreadParams, thread_count);
@@ -205,15 +223,14 @@ sim_loop(SimLoopCtx *ctx)
 				UI_EventList ui_events = ui_event_list_from_wm_events(pkt->arena, snaps[s].window, wm_events);
 				ui_begin_build(snaps[s].window, snaps[s].client_size, snaps[s].mouse, &ui_events, 0, 0, 0, dt, dt);
 
-				static u64           timestamp = 0;
 				static DL_FileHandle ui_module = {0};
-				static void          (*ui_func)(void) = 0;
-				const static String8 file_name = str8_lit_const("/home/bag/dev/window/src/ui/ui_dynamic.c");
+				static UI_Theme      ui_theme = {0};
 
-				FileProperties props = file_properties_from_file_path(file_name);
-				if (timestamp != props.modified)
+				if (file_was_modified(editor_theme_file_name) || ui_theme_match(ui_theme, ui_theme_zero())) {
+					ui_theme_load(&ui_theme, editor_theme_file_name);
+				}
+				if (file_was_modified(dynamic_ui_file_name))
 				{
-					timestamp = props.modified;
 					if (dl_recompile(str8_lit_const("meson compile -C build")))
 					{
 						if (ui_module.u64[0] != 0)

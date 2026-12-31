@@ -78,6 +78,10 @@ bool		append_data_to_file_path(String8 path, String8 data);
 String8		string_from_file_range(Arena *arena, File file, Rng1U64 range);
 String8		file_read_cstring(Arena *arena, File file, u64 off);
 
+void		file_start_watch(String8 path);
+void		file_stop_watch(String8 path);
+bool		file_was_modified(String8 path);
+
 ///////////////////
 // Filesystem funcs
 

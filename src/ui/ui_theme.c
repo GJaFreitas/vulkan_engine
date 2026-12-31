@@ -1,5 +1,17 @@
 #include "ui_theme.h"
 
+UI_Theme	ui_theme_zero(void)
+{
+	UI_Theme t = (UI_Theme){0};
+	return t;
+}
+
+bool		ui_theme_match(UI_Theme a, UI_Theme b)
+{
+	bool result = MemoryMatchStruct(&a, &b);
+	return result;
+}
+
 UI_Theme	ui_theme_default(void)
 {
 	UI_Theme t = {0};

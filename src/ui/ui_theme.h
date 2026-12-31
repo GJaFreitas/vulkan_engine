@@ -32,6 +32,8 @@ typedef struct UI_Theme
 #undef X
 } UI_Theme;
 
+UI_Theme	ui_theme_zero(void);
+bool		ui_theme_match(UI_Theme a, UI_Theme b);
 UI_Theme	ui_theme_default(void);
 bool		ui_theme_load(UI_Theme *theme, String8 path);
 bool		ui_theme_dump(const UI_Theme *theme, String8 path);

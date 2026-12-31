@@ -21,6 +21,78 @@ bool	file_match(File a, File b)
 /////////////////////
 // Filesystem Helpers
 
+typedef struct
+{
+	String8 path;
+	u64	timestamp;
+}	FileWatchEntry;
+
+internal Arena		*file_watch_arena = 0;
+internal FileWatchEntry	*file_watch_table = 0;
+internal const u32	file_watch_table_size = 128;
+internal u32		file_watch_count = 0;
+
+internal i32	file_index(String8 path)
+{
+	for (u32 i = 0; i < file_watch_count; i++) {
+		if (str8_match(path, file_watch_table[i].path, 0)) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+void		file_start_watch(String8 path)
+{
+	Assert(path.str);
+	if (file_watch_arena == 0) {
+		file_watch_arena = arena_alloc();
+		file_watch_table = push_array(file_watch_arena, FileWatchEntry, file_watch_table_size);
+	}
+	if (file_index(path) == -1) {
+		if (file_watch_count >= file_watch_table_size) {
+			fprintf(stderr, "No space for new file watch.\n");
+			return;
+		}
+		file_watch_table[file_watch_count].path = str8_copy(file_watch_arena, path);
+		file_watch_table[file_watch_count].timestamp = file_properties_from_file_path(path).modified;
+		file_watch_count++;
+	}
+}
+
+void		file_stop_watch(String8 path) 
+{
+	Assert(path.str);
+	i32	i = file_index(path);
+	if (i != -1) {
+		if (file_watch_count == 1) {
+			file_watch_table[i] = (FileWatchEntry){0};
+			file_watch_count--;
+			return;
+		}
+		file_watch_table[i] = file_watch_table[file_watch_count - 1];
+		file_watch_count--;
+	}
+}
+
+bool		file_was_modified(String8 path)
+{
+	Assert(path.str);
+	i32	i = file_index(path);
+	if (i != -1) {
+		const u64	cur_timestamp = file_properties_from_file_path(file_watch_table[i].path).modified;
+		// Atomic save guard (editor deleting/renaming file as its polled)
+		if (cur_timestamp == 0) return false;
+		if (cur_timestamp != file_watch_table[i].timestamp) {
+			file_watch_table[i].timestamp = cur_timestamp;
+			return true;
+		} else {
+			return false;
+		}
+	}
+	return false;
+}
+
 String8		data_from_file_path(Arena *arena, String8 path)
 {
 	File	file = file_open(AccessFlags_Read, path);
