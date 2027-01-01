@@ -44,6 +44,7 @@ struct EngineState
 	// Basics
 	Arena		*arena;
 	bool		quit;
+	bool		editor_active;
 
 	// UI
 	UI_Theme	ui_theme;
@@ -68,6 +69,7 @@ typedef struct
 	DL_FileHandle	hotreload_module_handle;
 	String8		compile_command;
 
+	// Editor UI
 	String8		hl_editor_ui_filename;
 	String8		hl_editor_ui_function_name;
 	void		(*editor_ui_func)(void);

@@ -13,6 +13,7 @@ void	entry_point(int argc, char **argv)
 	Arena	*state_arena = arena_alloc();			Arena	*fnames_arena = arena_alloc();
 	engine_state = push_array(state_arena, EngineState, 1);	g_engine_files = push_array(fnames_arena, E_Files, 1);
 	engine_state->arena = state_arena;			g_engine_files->arena = fnames_arena;
+	engine_state->editor_active = true;
 
 	// Files
 	g_engine_files->hotreloadable_module_filename	= str8_lit("/home/bag/dev/window/build/libgame_module.so");
@@ -175,6 +176,27 @@ sim_loop(SimLoopCtx *ctx)
 				}
 			}
 
+			// Theme update
+			if (file_was_modified(g_engine_files->editor_theme_filename) || ui_theme_match(engine_state->ui_theme, ui_theme_zero())) {
+				ui_theme_load(&engine_state->ui_theme, g_engine_files->editor_theme_filename);
+			}
+			// Hotreload ui function
+			if (file_was_modified(g_engine_files->hl_editor_ui_filename))
+			{
+				if (dl_recompile(g_engine_files->compile_command))
+				{
+					if (g_engine_files->hotreload_module_handle.u64[0] != 0)
+					{
+						dl_release_file(g_engine_files->hotreload_module_handle);
+						g_engine_files->hotreload_module_handle = (DL_FileHandle){0};
+						g_engine_files->editor_ui_func = 0;
+					}
+
+					g_engine_files->hotreload_module_handle = dl_load_file(g_engine_files->hotreloadable_module_filename);
+					g_engine_files->editor_ui_func   = dl_load_function(g_engine_files->hotreload_module_handle, g_engine_files->hl_editor_ui_function_name);
+				}
+			}
+
 			// Build UI & emit passes per active window
 			for(u32 s = 0; s < snap_count; s += 1)
 			{
@@ -198,28 +220,8 @@ sim_loop(SimLoopCtx *ctx)
 				UI_EventList ui_events = ui_event_list_from_wm_events(pkt->arena, snaps[s].window, wm_events);
 				ui_begin_build(snaps[s].window, snaps[s].client_size, snaps[s].mouse, &ui_events, 0, 0, 0, dt, dt);
 
-				// Theme update
-				if (file_was_modified(g_engine_files->editor_theme_filename) || ui_theme_match(engine_state->ui_theme, ui_theme_zero())) {
-					ui_theme_load(&engine_state->ui_theme, g_engine_files->editor_theme_filename);
-				}
-				// Hotreload ui function
-				if (file_was_modified(g_engine_files->hl_editor_ui_filename))
-				{
-					if (dl_recompile(g_engine_files->compile_command))
-					{
-						if (g_engine_files->hotreload_module_handle.u64[0] != 0)
-						{
-							dl_release_file(g_engine_files->hotreload_module_handle);
-							g_engine_files->hotreload_module_handle = (DL_FileHandle){0};
-							g_engine_files->editor_ui_func = 0;
-						}
-
-						g_engine_files->hotreload_module_handle = dl_load_file(g_engine_files->hotreloadable_module_filename);
-						g_engine_files->editor_ui_func   = dl_load_function(g_engine_files->hotreload_module_handle, g_engine_files->hl_editor_ui_function_name);
-					}
-				}
 				// --- UI Build ---
-				if (g_engine_files->editor_ui_func != 0)
+				if (g_engine_files->editor_ui_func != 0 && engine_state->editor_active == true)
 				{
 					g_engine_files->editor_ui_func();
 				}

@@ -50,11 +50,27 @@ SHARED_STRUCT(R_Rect2DInst)
 	u32    flags;            // R_RECT2D_FLAG_*
 };
 
+SHARED_STRUCT(SlugCurve)
+{
+	float2 p0;
+	float2 p1;
+	float2 p2;
+};
+
+SHARED_STRUCT(SlugGlyph)
+{
+	u32    curve_offset;
+	u32    curve_count;
+	float2 em_min;
+	float2 em_max;
+	f32    advance;
+};
+
 SHARED_STRUCT(UIRootConstants)
 {
 	BDA_PTR(R_Rect2DInst) instance_addr;
-	u64                   slug_curve_addr; // 0 until Slug is wired up
-	u64                   slug_band_addr;  // 0 until Slug is wired up
+	BDA_PTR(SlugCurve)    slug_curve_addr;
+	u64                   slug_band_addr;
 	float2                viewport_size;
 };
 
