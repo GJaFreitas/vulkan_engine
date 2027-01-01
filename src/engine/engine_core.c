@@ -29,8 +29,11 @@ void	entry_point(int argc, char **argv)
 		g_engine_files->editor_ui_func   = dl_load_function(g_engine_files->hotreload_module_handle, g_engine_files->hl_editor_ui_function_name);
 	}
 
-	// TODO: Change this, 2 is for debug purposes
+	#ifdef DEBUG
 	u32	thread_count = 2;
+	#else
+	u32	thread_count = getSystemInfo().core_count;
+	#endif
 	ThreadParams	*params = push_array(scratch.arena, ThreadParams, thread_count);
 	Thread		*threads = push_array(scratch.arena, Thread, thread_count);
 	Barrier	barriers = barrier_alloc(thread_count);

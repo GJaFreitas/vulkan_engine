@@ -4,6 +4,9 @@ project('multi threaded grep', 'c', version: '0.0.1',
     'buildtype=debug'
   ]
 )
+if get_option('buildtype').startswith('debug')
+  add_project_arguments('-DDEBUG', language: ['c', 'cpp'])
+endif
 
 fs = import('fs')
 
