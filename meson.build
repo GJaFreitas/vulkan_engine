@@ -75,6 +75,7 @@ inc_dirs = include_directories(
   'src/render',
   'src/ui',
   'src/dl',
+  'src/engine',
   'shaders/include',
 )
 
@@ -102,7 +103,7 @@ gfx_srcs = files(
 )
 
 host_sources = files(
-  'src/prog/engine_core.c',
+  'src/engine/engine_core.c',
   'src/dl/dl_core.c',
 )
 
