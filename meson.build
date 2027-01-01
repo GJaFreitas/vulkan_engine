@@ -102,7 +102,7 @@ gfx_srcs = files(
 )
 
 host_sources = files(
-  'src/prog/entry_point.c',
+  'src/prog/engine_core.c',
   'src/dl/dl_core.c',
 )
 

@@ -1,60 +1,32 @@
-#include "base_core.h"
-#include "ui_theme.h"
-#include "base_math.h"
-#include "base_str.h"
-#include "vk_core.h"
-#include "render_core.h"
-#include "window_manager.h"
-#include "ui_core.h"
-#include "base_file.h"
-#include "dl_core.h"
-#include <stdio.h>
-#include <unistd.h>
+#include "engine_core.h"
 
 void	thread_entry(void *ptr);
-
-typedef struct
-{
-	Barrier		sim_barrier;
-	LaneCtx		lctx;
-	R_FrameRing	*ring;
-} ThreadParams;
-
-typedef struct RenderLoopCtx
-{
-	R_FrameRing *ring;
-	WM_Window    windows[R_MAX_WINDOWS];
-	R_Handle     equips[R_MAX_WINDOWS];
-	u32          window_count;
-} RenderLoopCtx;
-
-typedef struct SimLoopCtx
-{
-	R_FrameRing *ring;
-	UI_State    *ui_states[R_MAX_WINDOWS];
-	WM_Window    ui_windows[R_MAX_WINDOWS];
-	u32          ui_count;
-	u64          prev_us;
-} SimLoopCtx;
-
-
-// TODO: This stuff needs to live somewhere else maybe even codegen or something
-const static String8 dynamic_ui_file_name = str8_lit_const("src/ui/ui_dynamic.c");
-const static String8 editor_theme_file_name = str8_lit_const("data/themes/editor_theme.toml");
-static void          (*ui_func)(void) = 0;
 
 void	entry_point(int argc, char **argv)
 {
 	Temp	scratch = scratch_begin(0, 0);
 
+	//////////////
 	// Init stuff
-	file_start_watch(dynamic_ui_file_name);
-	file_start_watch(editor_theme_file_name);
-	DL_FileHandle ui_module = {0};
-	if (dl_recompile(str8_lit_const("meson compile -C build")))
+
+	// Main state
+	Arena	*state_arena = arena_alloc();			Arena	*fnames_arena = arena_alloc();
+	engine_state = push_array(state_arena, EngineState, 1);	g_engine_files = push_array(fnames_arena, E_Files, 1);
+	engine_state->arena = state_arena;			g_engine_files->arena = fnames_arena;
+
+	// Files
+	g_engine_files->hotreloadable_module_filename	= str8_lit("/home/bag/dev/window/build/libgame_module.so");
+	g_engine_files->compile_command			= str8_lit("meson compile -C build");
+	g_engine_files->hl_editor_ui_filename		= str8_lit("src/ui/ui_dynamic.c");
+	g_engine_files->hl_editor_ui_function_name	= str8_lit("draw_editor_ui");
+	g_engine_files->editor_theme_filename		= str8_lit("data/themes/editor_theme.toml");
+
+	file_start_watch(g_engine_files->hl_editor_ui_filename);
+	file_start_watch(g_engine_files->editor_theme_filename);
+	if (dl_recompile(g_engine_files->compile_command))
 	{
-		ui_module = dl_load_file(str8_lit_const("/home/bag/dev/window/build/libgame_module.so"));
-		ui_func   = dl_load_function(ui_module, str8_lit("draw_editor_ui"));
+		g_engine_files->hotreload_module_handle = dl_load_file(g_engine_files->hotreloadable_module_filename);
+		g_engine_files->editor_ui_func   = dl_load_function(g_engine_files->hotreload_module_handle, g_engine_files->hl_editor_ui_function_name);
 	}
 
 	// TODO: Change this, 2 is for debug purposes
@@ -223,31 +195,30 @@ sim_loop(SimLoopCtx *ctx)
 				UI_EventList ui_events = ui_event_list_from_wm_events(pkt->arena, snaps[s].window, wm_events);
 				ui_begin_build(snaps[s].window, snaps[s].client_size, snaps[s].mouse, &ui_events, 0, 0, 0, dt, dt);
 
-				static DL_FileHandle ui_module = {0};
-				static UI_Theme      ui_theme = {0};
-
-				if (file_was_modified(editor_theme_file_name) || ui_theme_match(ui_theme, ui_theme_zero())) {
-					ui_theme_load(&ui_theme, editor_theme_file_name);
+				// Theme update
+				if (file_was_modified(g_engine_files->editor_theme_filename) || ui_theme_match(engine_state->ui_theme, ui_theme_zero())) {
+					ui_theme_load(&engine_state->ui_theme, g_engine_files->editor_theme_filename);
 				}
-				if (file_was_modified(dynamic_ui_file_name))
+				// Hotreload ui function
+				if (file_was_modified(g_engine_files->hl_editor_ui_filename))
 				{
-					if (dl_recompile(str8_lit_const("meson compile -C build")))
+					if (dl_recompile(g_engine_files->compile_command))
 					{
-						if (ui_module.u64[0] != 0)
+						if (g_engine_files->hotreload_module_handle.u64[0] != 0)
 						{
-							dl_release_file(ui_module);
-							ui_module = (DL_FileHandle){0};
-							ui_func   = 0;
+							dl_release_file(g_engine_files->hotreload_module_handle);
+							g_engine_files->hotreload_module_handle = (DL_FileHandle){0};
+							g_engine_files->editor_ui_func = 0;
 						}
 
-						ui_module = dl_load_file(str8_lit_const("/home/bag/dev/window/build/libgame_module.so"));
-						ui_func   = dl_load_function(ui_module, str8_lit("draw_editor_ui"));
+						g_engine_files->hotreload_module_handle = dl_load_file(g_engine_files->hotreloadable_module_filename);
+						g_engine_files->editor_ui_func   = dl_load_function(g_engine_files->hotreload_module_handle, g_engine_files->hl_editor_ui_function_name);
 					}
 				}
 				// --- UI Build ---
-				if (ui_func != 0)
+				if (g_engine_files->editor_ui_func != 0)
 				{
-					ui_func();
+					g_engine_files->editor_ui_func();
 				}
 				// ----------------
 

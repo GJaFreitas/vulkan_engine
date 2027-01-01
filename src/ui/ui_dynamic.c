@@ -3,6 +3,7 @@
 
 void	draw_editor_ui(UI_Theme *theme)
 {
+	// Top bar
 	UI_PrefWidth(ui_px(400.0f, 1.0f))
 	UI_PrefHeight(ui_px(60.0f, 1.0f))
 	UI_CornerRadius(theme->corner_radius)
